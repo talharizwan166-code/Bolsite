@@ -1,0 +1,97 @@
+"use client";
+
+import { useCallback } from "react";
+import { toast } from "sonner";
+import { useEditorStore } from "@/lib/store";
+import type { AgentAction } from "@/lib/tools";
+
+type AgentOk = { operations: AgentAction[]; message: string; meta?: { ms: number; rounds: number } };
+type AgentErr = { error: string; code?: string; retryAfter?: number | null; details?: string[] };
+
+/**
+ * Send a command to /api/agent and apply the result.
+ * Edits are applied with store.applyOperations (re-validated on the client, one undo step per run of edits);
+ * an `undo` action calls store.undo(). One command at a time: returns false if the agent is already busy.
+ */
+export function useAgent() {
+  const thinking = useEditorStore((s) => s.thinking);
+
+  const send = useCallback(async (command: string): Promise<boolean> => {
+    const store = useEditorStore.getState();
+    if (store.thinking) return false;
+    const text = command.trim();
+    if (!text) return false;
+
+    store.setThinking(true);
+    try {
+      const res = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          command: text,
+          site: store.site,
+          selectedSectionId: undefined, // click-to-select arrives in Week 6
+          history: store.recentCommands,
+        }),
+      });
+      const data = (await res.json().catch(() => ({ error: `Server error (${res.status})` }))) as AgentOk | AgentErr;
+
+      if (!res.ok || "error" in data) {
+        const err = data as AgentErr;
+        const message = err.error ?? `Server error (${res.status})`;
+        store.addLog(text, "error", message);
+        if (res.status === 429) toast.warning(message);
+        return true;
+      }
+
+      store.pushCommand(text);
+      applyActions(text, data);
+      return true;
+    } catch {
+      store.addLog(text, "error", "Network error: could not reach the server.");
+      return true;
+    } finally {
+      useEditorStore.getState().setThinking(false);
+    }
+  }, []);
+
+  return { send, thinking };
+}
+
+/** Apply actions in order: consecutive edits form ONE history step; `undo` steps back through history. */
+function applyActions(command: string, { operations, message, meta }: AgentOk) {
+  const store = useEditorStore.getState();
+  const detail = meta ? `${message} · ${(meta.ms / 1000).toFixed(1)} s` : message;
+
+  if (operations.length === 0) {
+    store.addLog(command, "error", "The agent returned no edits.");
+    return;
+  }
+
+  let batch: AgentAction[] = [];
+  let ok = true;
+  let logged = false;
+  const flush = () => {
+    if (!batch.length || !ok) return;
+    const result = useEditorStore.getState().applyOperations(batch, command, detail);
+    logged = true;
+    ok = result.ok;
+    batch = [];
+  };
+
+  for (const action of operations) {
+    if (action.op !== "undo") {
+      batch.push(action);
+      continue;
+    }
+    flush();
+    if (!ok) return;
+    if (!useEditorStore.getState().canUndo) {
+      store.addLog(command, "error", "Nothing to undo.");
+      return;
+    }
+    useEditorStore.getState().undo();
+  }
+  flush();
+  if (!logged && ok) store.addLog(command, "ok", detail);
+}

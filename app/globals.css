@@ -149,3 +149,24 @@
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent) transparent;
 }
+
+/* Preview overlay while the AI agent is thinking: a soft diagonal sweep. */
+.agent-shimmer {
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    color-mix(in oklab, var(--brand) 16%, transparent) 45%,
+    color-mix(in oklab, white 35%, transparent) 50%,
+    color-mix(in oklab, var(--brand) 16%, transparent) 55%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: agent-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes agent-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-shimmer { animation: none; background: color-mix(in oklab, var(--brand) 8%, transparent); }
+}

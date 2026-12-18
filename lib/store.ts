@@ -8,8 +8,10 @@ import type { SiteSchema } from "@/types/site";
 
 export const HISTORY_LIMIT = 50;
 const LOG_LIMIT = 200;
+const COMMAND_HISTORY = 6;
 
-export type LogEntry = { id: string; text: string; status: "ok" | "error"; time: number };
+/** `detail` is a secondary line, e.g. the agent's summary of what changed or the error. */
+export type LogEntry = { id: string; text: string; status: "ok" | "error"; time: number; detail?: string };
 
 export type ApplyResult = { ok: true } | { ok: false; error: string };
 
@@ -22,16 +24,22 @@ type EditorState = {
   canUndo: boolean;
   canRedo: boolean;
   log: LogEntry[];
+  /** True while the AI agent is working on a command (drives the preview shimmer). */
+  thinking: boolean;
+  /** Last commands sent to the agent, oldest first (max 6), for follow-up context. */
+  recentCommands: string[];
 
   /**
    * Validate and apply a batch of operations as ONE history step.
    * All-or-nothing: on any error the site is unchanged and the error is logged.
    * `label` is the log text (e.g. the user's command); defaults to the operation names.
    */
-  applyOperations: (ops: readonly unknown[], label?: string) => ApplyResult;
+  applyOperations: (ops: readonly unknown[], label?: string, detail?: string) => ApplyResult;
   undo: () => void;
   redo: () => void;
-  addLog: (text: string, status: LogEntry["status"]) => void;
+  addLog: (text: string, status: LogEntry["status"], detail?: string) => void;
+  setThinking: (thinking: boolean) => void;
+  pushCommand: (command: string) => void;
   /** Replace the site and clear history (e.g. loading a project). */
   resetSite: (site: SiteSchema) => void;
 };
@@ -51,27 +59,32 @@ function describe(ops: readonly unknown[]): string {
 }
 
 export const useEditorStore = create<EditorState>()((set, get) => {
-  const addLog = (text: string, status: LogEntry["status"]) =>
-    set((s) => ({ log: [...s.log, { id: nanoid(8), text, status, time: Date.now() }].slice(-LOG_LIMIT) }));
+  const addLog = (text: string, status: LogEntry["status"], detail?: string) =>
+    set((s) => ({ log: [...s.log, { id: nanoid(8), text, status, time: Date.now(), detail }].slice(-LOG_LIMIT) }));
 
   return {
     site: sampleSite,
     ...flags([], []),
     log: [],
+    thinking: false,
+    recentCommands: [],
     addLog,
+    setThinking: (thinking) => set({ thinking }),
+    pushCommand: (command) =>
+      set((s) => ({ recentCommands: [...s.recentCommands, command].slice(-COMMAND_HISTORY) })),
 
-    applyOperations: (ops, label) => {
+    applyOperations: (ops, label, detail) => {
       const text = label ?? describe(ops);
       if (ops.length === 0) return { ok: true };
       const { site, past } = get();
       try {
         const next = applyOps(site, ops);
         set({ site: next, ...flags([...past, site].slice(-HISTORY_LIMIT), []) });
-        addLog(text, "ok");
+        addLog(text, "ok", detail);
         return { ok: true };
       } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
-        addLog(`${text}: ${error}`, "error");
+        addLog(text, "error", error);
         return { ok: false, error };
       }
     },

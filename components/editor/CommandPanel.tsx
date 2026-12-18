@@ -1,21 +1,17 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Clock3, Command, Mic, Sparkles } from "lucide-react";
-import { nanoid } from "nanoid";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowUp, Clock3, Command, Loader2, Mic, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useEditorStore, type LogEntry } from "@/lib/store";
+import { useAgent } from "@/lib/use-agent";
 import { cn } from "@/lib/utils";
 
-type QueuedEntry = { id: string; text: string; time: number };
-type Row = QueuedEntry & { status: LogEntry["status"] | "queued" };
-
-const STATUS: Record<Row["status"], { dot: string; label: string }> = {
-  queued: { dot: "bg-amber-400", label: "Queued: the AI agent connects next" },
+const STATUS: Record<LogEntry["status"], { dot: string; label: string }> = {
   ok: { dot: "bg-emerald-400", label: "Applied" },
-  error: { dot: "bg-red-400", label: "Rejected, site unchanged" },
+  error: { dot: "bg-red-400", label: "Not applied, site unchanged" },
 };
 
 const EXAMPLES = [
@@ -34,17 +30,13 @@ function formatTime(t: number) {
 
 /**
  * Left panel: command input + log.
- * Shows the store's operation log (applied / rejected edits). Typed commands stay "queued"
- * until the agent route is wired up, then they become applyOperations calls labelled with the command.
+ * Commands go to /api/agent (useAgent); the log shows each command with what the agent changed or why it failed.
  */
 export function CommandPanel() {
   const [value, setValue] = useState("");
-  const [queued, setQueued] = useState<QueuedEntry[]>([]);
-  const opLog = useEditorStore((s) => s.log);
-  const log = useMemo<Row[]>(
-    () => [...queued.map((q) => ({ ...q, status: "queued" as const })), ...opLog].sort((a, b) => a.time - b.time),
-    [queued, opLog],
-  );
+  const [pending, setPending] = useState<string | null>(null);
+  const log = useEditorStore((s) => s.log);
+  const { send, thinking } = useAgent();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
@@ -64,14 +56,17 @@ export function CommandPanel() {
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [log.length]);
+  }, [log.length, pending]);
 
-  const submit = (e?: FormEvent) => {
+  const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     const text = value.trim();
-    if (!text) return;
-    setQueued((l) => [...l, { id: nanoid(8), text, time: Date.now() }]);
+    if (!text || thinking) return;
     setValue("");
+    setPending(text);
+    await send(text);
+    setPending(null);
+    inputRef.current?.focus();
   };
 
   return (
@@ -82,14 +77,22 @@ export function CommandPanel() {
           <Command className="size-3.5 text-muted-foreground" aria-hidden />
           Command
         </h2>
-        <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
-          Agent offline
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+            thinking
+              ? "border-brand/30 bg-brand/10 text-brand"
+              : "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+          )}
+        >
+          {thinking && <Loader2 className="size-2.5 animate-spin" aria-hidden />}
+          {thinking ? "Thinking" : "Agent ready"}
         </span>
       </div>
 
       {/* Log */}
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4">
-        {log.length === 0 ? (
+        {log.length === 0 && !pending ? (
           <EmptyState onPick={(t) => { setValue(t); inputRef.current?.focus(); }} />
         ) : (
           <ol className="flex flex-col gap-2" aria-label="Command log" aria-live="polite">
@@ -103,6 +106,16 @@ export function CommandPanel() {
                   className={cn("rounded-lg border bg-card/60 p-3", entry.status === "error" && "border-red-400/30")}
                 >
                   <p className="text-[13px] leading-snug break-words">{entry.text}</p>
+                  {entry.detail && (
+                    <p
+                      className={cn(
+                        "mt-1 text-[12px] leading-snug break-words",
+                        entry.status === "error" ? "text-red-300/90" : "text-muted-foreground",
+                      )}
+                    >
+                      {entry.detail}
+                    </p>
+                  )}
                   <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <span className={cn("size-1.5 rounded-full", STATUS[entry.status].dot)} />
@@ -115,6 +128,22 @@ export function CommandPanel() {
                   </div>
                 </motion.li>
               ))}
+              {pending && (
+                <motion.li
+                  key="pending"
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="rounded-lg border border-brand/30 bg-card/60 p-3"
+                >
+                  <p className="text-[13px] leading-snug break-words">{pending}</p>
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-brand">
+                    <Loader2 className="size-3 animate-spin" aria-hidden />
+                    Thinking…
+                  </p>
+                </motion.li>
+              )}
             </AnimatePresence>
             <div ref={listEndRef} />
           </ol>
@@ -131,7 +160,7 @@ export function CommandPanel() {
             rows={2}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) submit(e);
+              if (e.key === "Enter" && !e.shiftKey) void submit(e);
             }}
             placeholder="Describe a change… e.g. “make the logo bigger”"
             aria-label="Command"
@@ -156,7 +185,7 @@ export function CommandPanel() {
                 type="submit"
                 size="icon-sm"
                 aria-label="Send command"
-                disabled={!value.trim()}
+                disabled={!value.trim() || thinking}
                 className="rounded-lg bg-brand text-brand-foreground hover:bg-brand/85"
               >
                 <ArrowUp />
@@ -182,7 +211,7 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
       </div>
       <h3 className="text-sm font-semibold">Tell BolSite what to change</h3>
       <p className="mt-1.5 max-w-[250px] text-[13px] leading-relaxed text-muted-foreground">
-        Type a command in English, Urdu or Roman Urdu. Voice input comes next.
+        Type a command in English, Urdu or Roman Urdu. The AI agent edits the site live. Voice input comes next.
       </p>
       <div className="mt-6 flex w-full flex-col gap-1.5">
         <p className="mb-1 text-left text-[11px] font-medium tracking-wide text-muted-foreground/70 uppercase">Try</p>

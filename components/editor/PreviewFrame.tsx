@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Lock, RotateCw } from "lucide-react";
 import { SiteRenderer } from "@/components/renderer/SiteRenderer";
 import { FONT_LABEL } from "@/lib/fonts";
@@ -16,6 +16,7 @@ function slugify(name: string) {
 
 export function PreviewFrame({ device }: { device: DeviceMode }) {
   const site = useEditorStore((s) => s.site);
+  const thinking = useEditorStore((s) => s.thinking);
   const mobile = device === "mobile";
 
   return (
@@ -43,9 +44,24 @@ export function PreviewFrame({ device }: { device: DeviceMode }) {
           <RotateCw className={cn("size-3.5 text-muted-foreground/70", mobile && "hidden")} aria-hidden />
         </div>
 
-        {/* Live site */}
-        <div className="thin-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
-          <SiteRenderer site={site} />
+        {/* Live site (+ shimmer while the agent is thinking, pinned over the visible area) */}
+        <div className="relative flex min-h-0 flex-1 flex-col" aria-busy={thinking}>
+          <div className="thin-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
+            <SiteRenderer site={site} />
+          </div>
+          <AnimatePresence>
+            {thinking && (
+              <motion.div
+                key="shimmer"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="agent-shimmer pointer-events-none absolute inset-0"
+                aria-hidden
+              />
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
 

@@ -28,11 +28,23 @@ test("editor renders the sample bakery site and toggles mobile width", async ({ 
   await page.waitForTimeout(800);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/editor-mobile.png` });
 
-  // Typed commands are logged (the agent arrives in Week 2).
+  // Typed commands go to /api/agent (mocked here so the test never calls Groq) and the edit is applied.
+  await page.route("**/api/agent", (route) =>
+    route.fulfill({
+      json: {
+        operations: [{ op: "update_section_props", args: { sectionId: "sec_nav01", props: { logoSize: "xl" } } }],
+        message: "Updated navbar logo size",
+        meta: { ms: 420, rounds: 1 },
+      },
+    }),
+  );
   await page.keyboard.press("/");
   await page.keyboard.type("Make the logo bigger");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("list", { name: "Command log" })).toContainText("Make the logo bigger");
+  const log = page.getByRole("list", { name: "Command log" });
+  await expect(log).toContainText("Make the logo bigger");
+  await expect(log).toContainText("Updated navbar logo size");
+  await expect(page.getByRole("button", { name: /undo/i }).first()).toBeEnabled();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/editor-log.png` });
 
   expect(errors, "no console errors (e.g. hydration mismatches)").toEqual([]);
