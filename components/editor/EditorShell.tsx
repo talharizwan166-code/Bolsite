@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHistoryShortcuts } from "@/lib/use-history-shortcuts";
 import type { DeviceMode } from "@/types/site";
 import { CommandPanel } from "./CommandPanel";
 import { PreviewFrame } from "./PreviewFrame";
@@ -8,6 +9,7 @@ import { TopBar } from "./TopBar";
 
 export function EditorShell() {
   const [device, setDevice] = useState<DeviceMode>("desktop");
+  useHistoryShortcuts();
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">

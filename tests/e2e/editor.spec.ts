@@ -37,3 +37,39 @@ test("editor renders the sample bakery site and toggles mobile width", async ({ 
 
   expect(errors, "no console errors (e.g. hydration mismatches)").toEqual([]);
 });
+
+test("undo/redo via buttons and Ctrl+Z / Ctrl+Shift+Z", async ({ page }) => {
+  await page.goto("/editor");
+  await page.waitForLoadState("networkidle");
+  const preview = page.getByRole("main", { name: "Site preview" });
+  const h1 = preview.getByRole("heading", { level: 1 });
+  const undo = page.getByRole("button", { name: "Undo" });
+  const redo = page.getByRole("button", { name: "Redo" });
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+
+  // The agent isn't wired yet, so drive the store through the dev-only console hook.
+  await page.waitForFunction(() => "__bolsite" in window);
+  await page.evaluate(() => {
+    type Store = { getState: () => { applyOperations: (ops: unknown[], label?: string) => unknown } };
+    (window as unknown as { __bolsite: Store }).__bolsite.getState().applyOperations(
+      [{ op: "update_section_props", args: { sectionId: "sec_hero01", props: { heading: "Fresh Bakes" } } }],
+      "Change the heading to Fresh Bakes",
+    );
+  });
+  await expect(h1).toHaveText("Fresh Bakes");
+  await expect(page.getByRole("list", { name: "Command log" })).toContainText("Applied");
+
+  await undo.click();
+  await expect(h1).toHaveText("Baked fresh every morning, with love");
+  await redo.click();
+  await expect(h1).toHaveText("Fresh Bakes");
+
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+z");
+  await expect(h1).toHaveText("Baked fresh every morning, with love");
+  await expect(undo).toBeDisabled();
+  await page.keyboard.press("Control+Shift+z");
+  await expect(h1).toHaveText("Fresh Bakes");
+  await expect(redo).toBeDisabled();
+});

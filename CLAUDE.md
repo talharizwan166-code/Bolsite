@@ -41,4 +41,5 @@ You are my senior full-stack engineer. We are building "BolSite", a voice-contro
 - Feature icons are lucide names restricted to the curated list in `lib/icons.ts` (`ICON_NAMES`); unknown names fall back to `Sparkles`.
 - shadcn here uses the Base UI flavour (`@base-ui/react`), not Radix: use the `render` prop instead of `asChild`.
 - `/` → `/editor` is a temporary 307 in `next.config.ts` `redirects()` (there is no `app/page.tsx` yet). Week 5: add the landing page and delete that redirect.
+- Edits are `{ op, args }` objects (`OperationSchema` in `lib/operations.ts`); `null` in `update_section_props`/`update_section_style` removes an optional field. Store `applyOperations(ops, label)` is all-or-nothing and one undo step. In dev, `window.__bolsite` exposes the store for console testing.
 - Tests: `npm test` (Vitest, `tests/**/*.test.ts`), `npm run e2e` (Playwright using the locally installed Chrome; set `BASE_URL` to reuse a running dev server).

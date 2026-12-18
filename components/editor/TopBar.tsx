@@ -26,6 +26,10 @@ const DEVICES: { mode: DeviceMode; icon: typeof Monitor; label: string }[] = [
 
 export function TopBar({ device, onDeviceChange }: { device: DeviceMode; onDeviceChange: (d: DeviceMode) => void }) {
   const siteName = useEditorStore((s) => s.site.name);
+  const canUndo = useEditorStore((s) => s.canUndo);
+  const canRedo = useEditorStore((s) => s.canRedo);
+  const undo = useEditorStore((s) => s.undo);
+  const redo = useEditorStore((s) => s.redo);
 
   return (
     <header className="relative z-10 flex h-13 shrink-0 items-center gap-3 border-b bg-sidebar px-3 sm:px-4">
@@ -63,13 +67,13 @@ export function TopBar({ device, onDeviceChange }: { device: DeviceMode; onDevic
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <Hint label="Undo (available in Week 2)">
-          <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled>
+        <Hint label="Undo (Ctrl+Z)">
+          <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={undo}>
             <Undo2 />
           </Button>
         </Hint>
-        <Hint label="Redo (available in Week 2)">
-          <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled>
+        <Hint label="Redo (Ctrl+Shift+Z)">
+          <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!canRedo} onClick={redo}>
             <Redo2 />
           </Button>
         </Hint>

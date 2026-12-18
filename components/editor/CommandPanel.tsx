@@ -3,12 +3,20 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Clock3, Command, Mic, Sparkles } from "lucide-react";
 import { nanoid } from "nanoid";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useEditorStore, type LogEntry } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-type LogEntry = { id: string; text: string; time: number };
+type QueuedEntry = { id: string; text: string; time: number };
+type Row = QueuedEntry & { status: LogEntry["status"] | "queued" };
+
+const STATUS: Record<Row["status"], { dot: string; label: string }> = {
+  queued: { dot: "bg-amber-400", label: "Queued: the AI agent connects next" },
+  ok: { dot: "bg-emerald-400", label: "Applied" },
+  error: { dot: "bg-red-400", label: "Rejected, site unchanged" },
+};
 
 const EXAMPLES = [
   "Make the heading say Fresh Bakes",
@@ -26,11 +34,17 @@ function formatTime(t: number) {
 
 /**
  * Left panel: command input + log.
- * Week 1: commands are only logged. Week 2 sends them to /api/agent and moves the log into the store.
+ * Shows the store's operation log (applied / rejected edits). Typed commands stay "queued"
+ * until the agent route is wired up, then they become applyOperations calls labelled with the command.
  */
 export function CommandPanel() {
   const [value, setValue] = useState("");
-  const [log, setLog] = useState<LogEntry[]>([]);
+  const [queued, setQueued] = useState<QueuedEntry[]>([]);
+  const opLog = useEditorStore((s) => s.log);
+  const log = useMemo<Row[]>(
+    () => [...queued.map((q) => ({ ...q, status: "queued" as const })), ...opLog].sort((a, b) => a.time - b.time),
+    [queued, opLog],
+  );
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
@@ -56,7 +70,7 @@ export function CommandPanel() {
     e?.preventDefault();
     const text = value.trim();
     if (!text) return;
-    setLog((l) => [...l, { id: nanoid(8), text, time: Date.now() }]);
+    setQueued((l) => [...l, { id: nanoid(8), text, time: Date.now() }]);
     setValue("");
   };
 
@@ -86,13 +100,13 @@ export function CommandPanel() {
                   layout
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="rounded-lg border bg-card/60 p-3"
+                  className={cn("rounded-lg border bg-card/60 p-3", entry.status === "error" && "border-red-400/30")}
                 >
-                  <p className="text-[13px] leading-snug">{entry.text}</p>
+                  <p className="text-[13px] leading-snug break-words">{entry.text}</p>
                   <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="size-1.5 rounded-full bg-amber-400" />
-                      Queued: the AI agent connects in Week 2
+                      <span className={cn("size-1.5 rounded-full", STATUS[entry.status].dot)} />
+                      {STATUS[entry.status].label}
                     </span>
                     <span className="inline-flex items-center gap-1 tabular-nums">
                       <Clock3 className="size-3" aria-hidden />
