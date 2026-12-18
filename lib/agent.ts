@@ -1,17 +1,19 @@
 import { callAgent, type ChatMessage, type ToolCall } from "@/lib/ai";
 import { AGENT_SYSTEM_PROMPT, fillPrompt } from "@/lib/agent-prompt";
+import { fixImageUrls } from "@/lib/images";
 import { applyOperation, OperationError } from "@/lib/operations";
-import { TOOLS, parseToolCall, type AgentAction } from "@/lib/tools";
+import { TOOLS, parseToolCall, type AgentAction, type Clarification } from "@/lib/tools";
 import type { SiteSchema } from "@/types/site";
 
 /**
  * Server-side agent: command + site → validated actions.
  *
  * 1. Ask the model for tool calls (tool_choice "required").
- * 2. Validate every call with Zod, then dry-run the edits on a copy of the site so wrong ids,
+ * 2. Replace untrusted image URLs with Picsum seed URLs (lib/images.ts), validate every call with Zod, then dry-run the edits on a copy of the site so wrong ids,
  *    bad props or out-of-range indices are caught on the server.
  * 3. If anything failed, send the errors back to the model ONCE so it can fix its calls.
  * 4. Still failing → reject the whole command. Invalid calls are never returned to the client.
+ * If the model calls ask_clarification, its question is returned instead of edits (any edits are dropped).
  */
 
 export type AgentRequest = {
@@ -24,6 +26,8 @@ export type AgentRequest = {
 export type AgentResponse = {
   operations: AgentAction[];
   message: string;
+  /** Set when the agent asked a question instead of editing; operations is then empty. */
+  clarification?: Clarification;
   meta: { model: string; rounds: number; ms: number; promptTokens?: number; completionTokens?: number };
 };
 
@@ -76,6 +80,8 @@ function describeAction(action: AgentAction, site: SiteSchema): string {
   switch (action.op) {
     case "undo":
       return "Undid the last change";
+    case "ask_clarification":
+      return `Asked: ${action.args.question}`;
     case "create_site":
       return `Created "${action.args.name}" with ${action.args.sections.length} sections`;
     case "add_section":
@@ -103,7 +109,7 @@ export function summarize(actions: AgentAction[], site: SiteSchema): string {
   let current = site;
   const parts = actions.map((a) => {
     const text = describeAction(a, current);
-    if (a.op !== "undo") {
+    if (a.op !== "undo" && a.op !== "ask_clarification") {
       try {
         current = applyOperation(current, a);
       } catch {
@@ -132,9 +138,11 @@ export function checkToolCalls(calls: ToolCall[], site: SiteSchema): CheckResult
   const errors: string[] = [];
   let current: SiteSchema | null = site;
   let failed = false;
+  const imageSeeds = new Map<string, number>();
 
   for (const call of calls) {
-    const parsed = parseToolCall(call);
+    // Before Zod, so an invented relative path ("cake.jpg") is fixed instead of rejected.
+    const parsed = parseToolCall({ ...call, args: fixImageUrls(call.args, imageSeeds) });
     if (!parsed.ok) {
       results.set(call.id, `ERROR: ${parsed.error}`);
       errors.push(`${call.name}: ${parsed.error}`);
@@ -142,7 +150,9 @@ export function checkToolCalls(calls: ToolCall[], site: SiteSchema): CheckResult
       continue;
     }
     const { action } = parsed;
-    if (action.op === "undo") {
+    if (action.op === "ask_clarification") {
+      // Nothing to dry-run: a question never edits the site.
+    } else if (action.op === "undo") {
       current = null;
     } else if (current && !failed) {
       try {
@@ -196,11 +206,18 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
         ? { actions: [], results: new Map(), errors: ["The AI answered with text instead of edits"] }
         : checkToolCalls(result.toolCalls, req.site);
 
+    const meta = () => ({ model: result.model, rounds: round, ms: Date.now() - started, promptTokens, completionTokens });
+    const question = check.actions.find((a) => a.op === "ask_clarification");
+    if (question) {
+      // A question wins over edits: never apply half a guess. Errors in other calls don't matter then.
+      return { operations: [], message: question.args.question, clarification: question.args, meta: meta() };
+    }
+
     if (check.errors.length === 0) {
       return {
         operations: check.actions,
         message: summarize(check.actions, req.site),
-        meta: { model: result.model, rounds: round, ms: Date.now() - started, promptTokens, completionTokens },
+        meta: meta(),
       };
     }
 

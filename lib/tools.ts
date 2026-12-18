@@ -5,7 +5,8 @@ import { SECTION_PROPS, SECTION_TYPES } from "@/lib/schema";
 import type { SectionType } from "@/types/site";
 
 /**
- * The agent's tools: every operation in lib/operations.ts as an OpenAI-style function tool, plus `undo`.
+ * The agent's tools: every operation in lib/operations.ts as an OpenAI-style function tool, plus `undo`
+ * and `ask_clarification` (the agent asks a short question instead of guessing; nothing is edited).
  * Parameters are generated from the same Zod schemas that validate the calls, so they cannot drift.
  * (Zod 4's built-in z.toJSONSchema is used: the zod-to-json-schema package does not support Zod 4.)
  */
@@ -65,21 +66,21 @@ const LISTS = SECTION_TYPES.filter((t) => LIST_KEYS[t].length)
 
 const DESCRIPTIONS: Record<OperationName, string> = {
   create_site:
-    "Replace the WHOLE site with a brand-new one. Only for a new website request (\"make a website for a bakery\"), never for small changes. Give 5-7 sections with realistic copy. Props per section type (? = optional):\n" +
+    "Replace the WHOLE site with a brand-new one. Only for a new website request (\"make a website for a bakery\"), never for small changes. Give 5-7 sections with realistic copy. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props per section type (? = optional):\n" +
     ALL_PROPS,
   add_section:
-    "Add one new section. position: \"start\", \"end\" (default) or { after: sectionId }. Props per section type (? = optional):\n" +
+    "Add one new section. position: \"start\", \"end\" (default) or { after: sectionId }. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props per section type (? = optional):\n" +
     ALL_PROPS,
   remove_section: "Delete a section by its id.",
   move_section: "Move a section one place up or down.",
   update_section_props:
-    "Change some props of an existing section (shallow merge: only send the keys that change). Use null to remove an optional prop. Props must match the section's type:\n" +
+    "Change some props of an existing section (shallow merge: only send the keys that change). Use null to remove an optional prop. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props must match the section's type:\n" +
     ALL_PROPS,
   update_section_style:
     "Change a section's layout style: align (left|center|right), padding (sm|md|lg), background (hex, or null to reset to the theme).",
   update_list_item:
-    `Change one item of a list prop by 0-based index. If value is an object it is merged into the item, so { price: "Rs 500" } only changes the price. Lists: ${LISTS}.`,
-  add_list_item: `Append one item to a list prop. value must be a complete item. Lists: ${LISTS}.`,
+    `Change one item of a list prop by 0-based index. If value is an object it is merged into the item, so { price: "Rs 500" } only changes the price. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Lists: ${LISTS}.`,
+  add_list_item: `Append one item to a list prop. value must be a complete item. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Lists: ${LISTS}.`,
   remove_list_item: `Remove one item from a list prop by 0-based index. Lists: ${LISTS}.`,
   set_theme:
     "Change site-wide theme values: primary, secondary, background, text (hex colours), font, radius. Only send what changes. Keep text readable against background.",
@@ -94,6 +95,24 @@ const UNDO_TOOL: ToolDefinition = {
   },
 };
 
+export const ClarificationSchema = z
+  .object({
+    question: z.string().trim().min(1).max(200),
+    options: z.array(z.string().trim().min(1).max(80)).min(2).max(4),
+  })
+  .strict();
+export type Clarification = z.infer<typeof ClarificationSchema>;
+
+const ASK_CLARIFICATION_TOOL: ToolDefinition = {
+  type: "function",
+  function: {
+    name: "ask_clarification",
+    description:
+      "Ask the user one short question instead of editing, with 2-4 answer options. Only when the command is genuinely ambiguous and a wrong guess would be annoying, or to politely refuse an unsafe request and offer a safer option. Never combine with other tools.",
+    parameters: toJsonSchema(ClarificationSchema),
+  },
+};
+
 export const TOOLS: ToolDefinition[] = [
   ...(Object.keys(OPERATION_ARGS) as OperationName[]).map(
     (name): ToolDefinition => ({
@@ -102,6 +121,7 @@ export const TOOLS: ToolDefinition[] = [
     }),
   ),
   UNDO_TOOL,
+  ASK_CLARIFICATION_TOOL,
 ];
 
 export const TOOL_NAMES = TOOLS.map((t) => t.function.name);
@@ -110,14 +130,21 @@ export const TOOL_NAMES = TOOLS.map((t) => t.function.name);
 /* Validating tool calls                                               */
 /* ------------------------------------------------------------------ */
 
-/** What the agent asked for: an edit operation, or an undo (handled by the client's history). */
-export type AgentAction = Operation | { op: "undo" };
+/** What the agent asked for: an edit operation, an undo (handled by the client's history), or a question. */
+export type AgentAction = Operation | { op: "undo" } | { op: "ask_clarification"; args: Clarification };
 
 export type ParsedToolCall = { ok: true; action: AgentAction } | { ok: false; id: string; name: string; error: string };
 
 /** Validate one raw tool call with Zod. Never throws. */
 export function parseToolCall(call: { id: string; name: string; args: unknown }): ParsedToolCall {
   if (call.name === "undo") return { ok: true, action: { op: "undo" } };
+  if (call.name === "ask_clarification") {
+    const parsed = ClarificationSchema.safeParse(call.args);
+    if (!parsed.success) {
+      return { ok: false, id: call.id, name: call.name, error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+    }
+    return { ok: true, action: { op: "ask_clarification", args: parsed.data } };
+  }
   if (!(call.name in OPERATION_ARGS)) {
     return { ok: false, id: call.id, name: call.name, error: `Unknown tool "${call.name}". Valid: ${TOOL_NAMES.join(", ")}` };
   }

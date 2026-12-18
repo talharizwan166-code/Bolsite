@@ -9,8 +9,8 @@ import { TOOLS, parseToolCall, propsSignature } from "@/lib/tools";
 const call = (name: string, args: unknown, id = name) => ({ id, name, args, rawArgs: JSON.stringify(args) });
 
 describe("tools", () => {
-  it("has one tool per operation plus undo, with clean JSON-schema parameters", () => {
-    expect(TOOLS.map((t) => t.function.name).sort()).toEqual([...OPERATION_NAMES, "undo"].sort());
+  it("has one tool per operation plus undo and ask_clarification, with clean JSON-schema parameters", () => {
+    expect(TOOLS.map((t) => t.function.name).sort()).toEqual([...OPERATION_NAMES, "undo", "ask_clarification"].sort());
     for (const t of TOOLS) {
       expect(t.function.parameters.type).toBe("object");
       expect(JSON.stringify(t.function.parameters)).not.toContain("$schema");
@@ -31,6 +31,11 @@ describe("tools", () => {
     expect(parseToolCall(call("set_theme", { primary: "blue" }))).toMatchObject({ ok: false });
     expect(parseToolCall(call("drop_database", {}))).toMatchObject({ ok: false });
     expect(parseToolCall({ id: "x", name: "set_theme", args: undefined })).toMatchObject({ ok: false });
+    expect(parseToolCall(call("ask_clarification", { question: "Which colour?", options: ["Header", "Buttons"] }))).toMatchObject({
+      ok: true,
+      action: { op: "ask_clarification" },
+    });
+    expect(parseToolCall(call("ask_clarification", { question: "Which?", options: ["only one"] }))).toMatchObject({ ok: false });
   });
 });
 
@@ -60,6 +65,7 @@ describe("prompt + summary", () => {
   it("fills every template variable", () => {
     const p = buildSystemPrompt({ command: "x", site: sampleSite, history: ["a"] });
     expect(p).not.toMatch(/\{\{\w+\}\}/);
+    expect(p).toContain("## Size and style rules");
     expect(p).toContain("sec_hero01");
     expect(fillPrompt("{{siteLanguage}} {{other}}", { siteLanguage: "Urdu", siteJson: "", selection: "", lastEditedSectionId: "", history: "" })).toBe("Urdu {{other}}");
   });
@@ -118,6 +124,19 @@ describe("runAgent", () => {
   it("rejects the whole command if the repair also fails (nothing returned)", async () => {
     mockedCall.mockResolvedValue(reply([call("set_theme", { primary: "blue" })]));
     await expect(runAgent(req)).rejects.toMatchObject({ name: "AgentRejectedError" });
+  });
+
+  it("returns a question instead of edits when the model asks for clarification", async () => {
+    mockedCall.mockResolvedValueOnce(
+      reply([
+        call("set_theme", { primary: "#123456" }),
+        call("ask_clarification", { question: "Which colour should change?", options: ["Header", "Buttons", "Background"] }),
+      ]),
+    );
+    const res = await runAgent(req);
+    expect(res.operations).toEqual([]);
+    expect(res.clarification).toEqual({ question: "Which colour should change?", options: ["Header", "Buttons", "Background"] });
+    expect(res.message).toBe("Which colour should change?");
   });
 
   it("passes rate-limit errors through", async () => {

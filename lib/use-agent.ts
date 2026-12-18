@@ -3,9 +3,9 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { useEditorStore } from "@/lib/store";
-import type { AgentAction } from "@/lib/tools";
+import type { AgentAction, Clarification } from "@/lib/tools";
 
-type AgentOk = { operations: AgentAction[]; message: string; meta?: { ms: number; rounds: number } };
+type AgentOk = { operations: AgentAction[]; message: string; clarification?: Clarification; meta?: { ms: number; rounds: number } };
 type AgentErr = { error: string; code?: string; retryAfter?: number | null; details?: string[] };
 
 /**
@@ -45,6 +45,13 @@ export function useAgent() {
       }
 
       store.pushCommand(text);
+      if (data.clarification) {
+        // The agent asked instead of guessing. Answer options become clickable in Week 4; for now they are shown.
+        const { question, options } = data.clarification;
+        store.addLog(text, "ok", `Question: ${question} (${options.join(" / ")})`);
+        toast.info(question, { description: `Say or type one of: ${options.join(", ")}` });
+        return true;
+      }
       applyActions(text, data);
       return true;
     } catch {
