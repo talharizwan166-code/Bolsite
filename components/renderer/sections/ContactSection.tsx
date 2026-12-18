@@ -1,0 +1,68 @@
+import { Mail, MapPin, Phone } from "lucide-react";
+import type { PropsOf, SectionStyle } from "@/types/site";
+import { cn } from "@/lib/utils";
+import { ALIGN_TEXT } from "@/lib/theme";
+import { Container, SiteButton, muted, tint } from "../primitives";
+
+const fieldStyle = {
+  background: "var(--site-bg)",
+  border: "1px solid color-mix(in oklab, var(--site-text) 14%, transparent)",
+  borderRadius: "calc(var(--site-radius-card) * 0.6)",
+  color: "var(--site-text)",
+} as const;
+
+export function ContactSection({ props, style }: { props: PropsOf<"contact">; style: SectionStyle }) {
+  const details = [
+    props.email && { icon: Mail, label: "Email", value: props.email, href: `mailto:${props.email}` },
+    props.phone && { icon: Phone, label: "Phone", value: props.phone, href: `tel:${props.phone.replace(/\s/g, "")}` },
+    props.address && { icon: MapPin, label: "Address", value: props.address },
+  ].filter(Boolean) as { icon: typeof Mail; label: string; value: string; href?: string }[];
+
+  return (
+    <Container className={cn("grid gap-10 @3xl:gap-14", props.showForm && "@3xl:grid-cols-[1fr_1.2fr]")}>
+      <div className={ALIGN_TEXT[style.align]}>
+        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
+          Contact
+        </p>
+        <h2 className="mb-8 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">{props.title}</h2>
+        <ul className="flex flex-col gap-5 text-left">
+          {details.map(({ icon: Icon, label, value, href }) => (
+            <li key={label} className="flex items-start gap-4">
+              <span
+                className="grid size-10 shrink-0 place-items-center"
+                style={{ background: "color-mix(in oklab, var(--site-primary) 12%, transparent)", color: "var(--site-primary)", borderRadius: "9999px" }}
+              >
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <div>
+                <p className="text-xs font-medium tracking-wide uppercase" style={muted}>
+                  {label}
+                </p>
+                {href ? (
+                  <a href={href} className="font-medium hover:underline">
+                    {value}
+                  </a>
+                ) : (
+                  <p className="font-medium">{value}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {props.showForm && (
+        <form className="grid gap-4 p-6 @3xl:p-8" style={tint} onSubmit={(e) => e.preventDefault()}>
+          <div className="grid gap-4 @xl:grid-cols-2">
+            <input aria-label="Your name" placeholder="Your name" className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
+            <input aria-label="Email" type="email" placeholder="Email" className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
+          </div>
+          <textarea aria-label="Message" placeholder="How can we help?" rows={5} className="resize-none px-4 py-3 text-sm outline-none" style={fieldStyle} />
+          <SiteButton type="submit" className="justify-self-start">
+            Send message
+          </SiteButton>
+        </form>
+      )}
+    </Container>
+  );
+}

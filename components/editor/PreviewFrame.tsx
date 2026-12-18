@@ -1,0 +1,67 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { Lock, RotateCw } from "lucide-react";
+import { SiteRenderer } from "@/components/renderer/SiteRenderer";
+import { FONT_LABEL } from "@/lib/fonts";
+import { useEditorStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import type { DeviceMode } from "@/types/site";
+
+const WIDTH: Record<DeviceMode, number> = { desktop: 1280, mobile: 390 };
+
+function slugify(name: string) {
+  return name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "my-site";
+}
+
+export function PreviewFrame({ device }: { device: DeviceMode }) {
+  const site = useEditorStore((s) => s.site);
+  const mobile = device === "mobile";
+
+  return (
+    <div className="canvas-grid flex min-h-0 flex-1 flex-col items-center overflow-hidden p-3 sm:p-6">
+      <motion.div
+        initial={false}
+        animate={{ maxWidth: WIDTH[device] }}
+        transition={{ type: "spring", stiffness: 260, damping: 32 }}
+        className={cn(
+          "flex min-h-0 w-full flex-1 flex-col overflow-hidden border border-white/10 bg-background shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.03)]",
+          mobile ? "rounded-[28px]" : "rounded-xl",
+        )}
+      >
+        {/* Browser chrome */}
+        <div className="flex h-10 shrink-0 items-center gap-3 border-b bg-sidebar px-3.5">
+          <div className={cn("flex gap-1.5", mobile && "hidden")} aria-hidden>
+            <span className="size-2.5 rounded-full bg-[#ff5f57]/90" />
+            <span className="size-2.5 rounded-full bg-[#febc2e]/90" />
+            <span className="size-2.5 rounded-full bg-[#28c840]/90" />
+          </div>
+          <div className="mx-auto flex h-6 max-w-md min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-background/70 px-3 text-xs text-muted-foreground">
+            <Lock className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">{slugify(site.name)}.bolsite.app</span>
+          </div>
+          <RotateCw className={cn("size-3.5 text-muted-foreground/70", mobile && "hidden")} aria-hidden />
+        </div>
+
+        {/* Live site */}
+        <div className="thin-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
+          <SiteRenderer site={site} />
+        </div>
+      </motion.div>
+
+      {/* Status strip */}
+      <div className="mt-3 flex items-center gap-3 text-[11px] text-muted-foreground tabular-nums">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/70" />
+          Live preview
+        </span>
+        <span className="text-muted-foreground/40">•</span>
+        <span>{site.sections.length} sections</span>
+        <span className="text-muted-foreground/40">•</span>
+        <span>{FONT_LABEL[site.theme.font]}</span>
+        <span className="text-muted-foreground/40">•</span>
+        <span>{WIDTH[device]}px</span>
+      </div>
+    </div>
+  );
+}

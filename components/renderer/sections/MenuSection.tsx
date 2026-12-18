@@ -1,0 +1,40 @@
+import type { PropsOf, SectionStyle } from "@/types/site";
+import { Container, SectionTitle, muted } from "../primitives";
+
+export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: SectionStyle }) {
+  return (
+    <Container>
+      <SectionTitle align={style.align} eyebrow="Menu">
+        {props.title}
+      </SectionTitle>
+      <ul className="grid gap-x-12 gap-y-2 @3xl:grid-cols-2">
+        {props.items.map((item, i) => (
+          <li
+            key={i}
+            className="flex items-start gap-4 border-b border-dashed py-5 text-left"
+            style={{ borderColor: "color-mix(in oklab, var(--site-text) 15%, transparent)" }}
+          >
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold">{item.name}</h3>
+              {item.description && (
+                <p className="mt-1 text-sm leading-relaxed" style={muted}>
+                  {item.description}
+                </p>
+              )}
+            </div>
+            <span
+              className="shrink-0 px-3 py-1 text-sm font-bold whitespace-nowrap"
+              style={{
+                color: "var(--site-primary)",
+                background: "color-mix(in oklab, var(--site-primary) 10%, transparent)",
+                borderRadius: "var(--site-radius)",
+              }}
+            >
+              {item.price}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Container>
+  );
+}
