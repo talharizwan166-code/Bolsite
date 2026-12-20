@@ -3,7 +3,7 @@ import { AIError, RateLimitError } from "@/lib/ai";
 import { AgentRejectedError, runAgent } from "@/lib/agent";
 import { SiteSchema } from "@/lib/schema";
 
-/** POST /api/agent: { command, site, selectedSectionId?, history } → { operations, message } | { error } */
+/** POST /api/agent: { command, site, selectedSectionId?, lastEditedSectionId?, history } → { operations, message } | { error } */
 
 const MAX_BODY_BYTES = 200_000;
 
@@ -11,7 +11,11 @@ const BodySchema = z.object({
   command: z.string().trim().min(1, "Command is empty").max(500, "Command is too long (max 500 characters)"),
   site: SiteSchema,
   selectedSectionId: z.string().max(32).optional(),
-  history: z.array(z.string().max(500)).max(6).default([]),
+  lastEditedSectionId: z.string().max(32).nullish(),
+  history: z
+    .array(z.union([z.string().max(500), z.object({ command: z.string().max(500), result: z.string().max(400) })]))
+    .max(6)
+    .default([]),
 });
 
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) =>

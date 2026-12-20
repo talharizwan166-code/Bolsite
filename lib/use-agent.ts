@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { toast } from "sonner";
+import { historyResult } from "@/lib/context";
 import { useEditorStore } from "@/lib/store";
 import type { AgentAction, Clarification } from "@/lib/tools";
 
@@ -18,52 +19,56 @@ export type AgentOutcome = "applied" | "question" | "error" | "skipped";
  */
 export function useAgent() {
   const thinking = useEditorStore((s) => s.thinking);
-
-  const send = useCallback(async (command: string): Promise<AgentOutcome> => {
-    const store = useEditorStore.getState();
-    if (store.thinking) return "skipped";
-    const text = command.trim();
-    if (!text) return "skipped";
-
-    store.setThinking(true);
-    try {
-      const res = await fetch("/api/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          command: text,
-          site: store.site,
-          selectedSectionId: undefined, // click-to-select arrives in Week 6
-          history: store.recentCommands,
-        }),
-      });
-      const data = (await res.json().catch(() => ({ error: `Server error (${res.status})` }))) as AgentOk | AgentErr;
-
-      if (!res.ok || "error" in data) {
-        const err = data as AgentErr;
-        const message = err.error ?? `Server error (${res.status})`;
-        store.addLog(text, "error", message);
-        if (res.status === 429) toast.warning(message);
-        return "error";
-      }
-
-      store.pushCommand(text);
-      if (data.clarification) {
-        const { question, options } = data.clarification;
-        store.addLog(text, "ok", `Question: ${question} (${options.join(" / ")})`);
-        toast.info(question, { description: `Say or type one of: ${options.join(", ")}` });
-        return "question";
-      }
-      return applyActions(text, data) ? "applied" : "error";
-    } catch {
-      store.addLog(text, "error", "Network error: could not reach the server.");
-      return "error";
-    } finally {
-      useEditorStore.getState().setThinking(false);
-    }
-  }, []);
-
+  const send = useCallback((command: string) => sendCommand(command), []);
   return { send, thinking };
+}
+
+/** Send one command to the agent and apply the result (see useAgent). Safe to call from anywhere on the client. */
+export async function sendCommand(command: string): Promise<AgentOutcome> {
+  const store = useEditorStore.getState();
+  if (store.thinking) return "skipped";
+  const text = command.trim();
+  if (!text) return "skipped";
+
+  store.setThinking(true);
+  try {
+    const res = await fetch("/api/agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        command: text,
+        site: store.site,
+        selectedSectionId: undefined, // click-to-select arrives in Week 6
+        lastEditedSectionId: store.site.sections.some((s) => s.id === store.lastEditedSectionId) ? store.lastEditedSectionId : null,
+        history: store.recentCommands,
+      }),
+    });
+    const data = (await res.json().catch(() => ({ error: `Server error (${res.status})` }))) as AgentOk | AgentErr;
+
+    if (!res.ok || "error" in data) {
+      const err = data as AgentErr;
+      const message = err.error ?? `Server error (${res.status})`;
+      store.addLog(text, "error", message);
+      if (res.status === 429) toast.warning(message);
+      return "error";
+    }
+
+    if (data.clarification) {
+      // The agent asked instead of guessing: show the options as chips; clicking one sends it as the next command.
+      const { question, options } = data.clarification;
+      store.pushCommand({ command: text, result: historyResult({ clarification: data.clarification }) });
+      store.addLog(text, "question", question, options);
+      return "question";
+    }
+    const ok = applyActions(text, data);
+    if (ok) store.pushCommand({ command: text, result: historyResult({ actions: data.operations }) });
+    return ok ? "applied" : "error";
+  } catch {
+    store.addLog(text, "error", "Network error: could not reach the server.");
+    return "error";
+  } finally {
+    useEditorStore.getState().setThinking(false);
+  }
 }
 
 /** Apply actions in order: consecutive edits form ONE history step; `undo` steps back through history. */

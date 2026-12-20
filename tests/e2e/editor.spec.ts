@@ -85,3 +85,42 @@ test("undo/redo via buttons and Ctrl+Z / Ctrl+Shift+Z", async ({ page }) => {
   await expect(h1).toHaveText("Fresh Bakes");
   await expect(redo).toBeDisabled();
 });
+
+test("clarification options are clickable chips; focus and history go with the next command", async ({ page }) => {
+  const bodies: { command: string; lastEditedSectionId: string | null; history: { command: string; result: string }[] }[] = [];
+  await page.route("**/api/agent", async (route) => {
+    const body = route.request().postDataJSON();
+    bodies.push(body);
+    if (body.command === "make the logo bigger") {
+      return route.fulfill({
+        json: { operations: [{ op: "update_section_props", args: { sectionId: "sec_nav01", props: { logoSize: "lg" } } }], message: "Updated navbar logo size" },
+      });
+    }
+    if (body.command === "change the colour") {
+      return route.fulfill({
+        json: { operations: [], message: "Which colour?", clarification: { question: "Which colour should change?", options: ["Buttons", "Background"] } },
+      });
+    }
+    return route.fulfill({ json: { operations: [{ op: "set_theme", args: { background: "#FCE7F3" } }], message: "Changed theme background" } });
+  });
+  await page.goto("/editor");
+  await page.waitForLoadState("networkidle");
+  const box = page.getByRole("textbox", { name: "Command" });
+
+  await box.fill("make the logo bigger");
+  await box.press("Enter");
+  await expect(page.getByRole("list", { name: "Command log" })).toContainText("Updated navbar logo size");
+
+  await box.fill("change the colour");
+  await box.press("Enter");
+  const chips = page.getByRole("group", { name: "Answer options" });
+  await expect(chips).toBeVisible();
+  await expect(page.getByText("Which colour should change?")).toBeVisible();
+  await chips.getByRole("button", { name: "Background" }).click();
+  await expect(page.getByRole("list", { name: "Command log" })).toContainText("Changed theme background");
+
+  expect(bodies.map((b) => b.command)).toEqual(["make the logo bigger", "change the colour", "Background"]);
+  expect(bodies[1].lastEditedSectionId).toBe("sec_nav01");
+  expect(bodies[2].history.map((h) => h.command)).toEqual(["make the logo bigger", "change the colour"]);
+  expect(bodies[2].history[1].result).toContain("Which colour should change?");
+});

@@ -68,3 +68,41 @@ describe("editor store history", () => {
     expect(store.getState().site).toBe(sampleSite);
   });
 });
+
+describe("history timeline (undoTo)", () => {
+  const steps = () => store.getState().past.map((s) => s.label);
+
+  it("each step keeps its command label and time", () => {
+    store.getState().applyOperations([{ op: "set_theme", args: { primary: "#111111" } }], "make it black");
+    expect(store.getState().past[0]).toMatchObject({ label: "make it black", site: sampleSite });
+    expect(typeof store.getState().past[0].time).toBe("number");
+  });
+
+  it("undo to here keeps that step and moves later ones to redo, in order", () => {
+    store.getState().applyOperations([{ op: "set_theme", args: { primary: "#111111" } }], "one");
+    store.getState().applyOperations([{ op: "set_theme", args: { primary: "#222222" } }], "two");
+    store.getState().applyOperations([{ op: "set_theme", args: { primary: "#333333" } }], "three");
+    const first = store.getState().past[0].id;
+
+    store.getState().undoTo(first);
+    expect(primary()).toBe("#111111");
+    expect(steps()).toEqual(["one"]);
+    expect(store.getState().future.map((s) => s.label)).toEqual(["three", "two"]);
+
+    store.getState().redo();
+    expect(primary()).toBe("#222222");
+    store.getState().redo();
+    expect(primary()).toBe("#333333");
+    expect(steps()).toEqual(["one", "two", "three"]);
+  });
+
+  it("undo all returns to the start; unknown ids are ignored", () => {
+    setPrimary("#111111");
+    setPrimary("#222222");
+    store.getState().undoTo("nope");
+    expect(primary()).toBe("#222222");
+    store.getState().undoTo("start");
+    expect(store.getState().site).toBe(sampleSite);
+    expect(store.getState().canRedo).toBe(true);
+  });
+});

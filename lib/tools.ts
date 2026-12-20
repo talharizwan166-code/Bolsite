@@ -54,7 +54,9 @@ export function propsSignature(type: SectionType): string {
   return `${type} ${typeOf(toJsonSchema(SECTION_PROPS[type]))}`;
 }
 
-const ALL_PROPS = SECTION_TYPES.map((t) => `- ${propsSignature(t)}`).join("\n");
+/** One line per section type; sent once in the system prompt (not in every tool description) to save tokens. */
+export const SECTION_PROPS_DOC = SECTION_TYPES.map((t) => `- ${propsSignature(t)}`).join("\n");
+const SEE_PROPS = "Props per section type are listed under \"Section props\" in the system prompt.";
 
 const LISTS = SECTION_TYPES.filter((t) => LIST_KEYS[t].length)
   .map((t) => `${t}.${LIST_KEYS[t].join("/")}`)
@@ -66,16 +68,16 @@ const LISTS = SECTION_TYPES.filter((t) => LIST_KEYS[t].length)
 
 const DESCRIPTIONS: Record<OperationName, string> = {
   create_site:
-    "Replace the WHOLE site with a brand-new one. Only for a new website request (\"make a website for a bakery\"), never for small changes. Give 5-7 sections with realistic copy. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props per section type (? = optional):\n" +
-    ALL_PROPS,
+    "Replace the WHOLE site with a brand-new one. Only for a new website request (\"make a website for a bakery\"), never for small changes. Give 5-7 sections with realistic copy. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. " +
+    SEE_PROPS,
   add_section:
-    "Add one new section. position: \"start\", \"end\" (default) or { after: sectionId }. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props per section type (? = optional):\n" +
-    ALL_PROPS,
+    "Add one new section. position: \"start\", \"end\" (default) or { after: sectionId }. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. " +
+    SEE_PROPS,
   remove_section: "Delete a section by its id.",
   move_section: "Move a section one place up or down.",
   update_section_props:
-    "Change some props of an existing section (shallow merge: only send the keys that change). Use null to remove an optional prop. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props must match the section's type:\n" +
-    ALL_PROPS,
+    "Change some props of an existing section (shallow merge: only send the keys that change). Use null to remove an optional prop. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Props must match the section's type. Size props move ONE step per \"bigger/smaller\". " +
+    SEE_PROPS,
   update_section_style:
     "Change a section's layout style: align (left|center|right), padding (sm|md|lg), background (hex, or null to reset to the theme).",
   update_list_item:

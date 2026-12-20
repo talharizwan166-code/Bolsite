@@ -8,14 +8,16 @@ import { MicButton } from "@/components/voice/MicButton";
 import { VoiceSettings } from "@/components/voice/VoiceSettings";
 import { VoiceStatus } from "@/components/voice/VoiceStatus";
 import { useSettings } from "@/lib/settings";
-import { usePipeline } from "@/lib/voice/pipeline";
+import { MAX_COMMAND_LENGTH as MAX_LEN, runCommand } from "@/lib/run-command";
 import { useEditorStore, type LogEntry } from "@/lib/store";
 import { useAgent } from "@/lib/use-agent";
+import { HistoryTimeline } from "./HistoryTimeline";
 import { cn } from "@/lib/utils";
 
 const STATUS: Record<LogEntry["status"], { dot: string; label: string }> = {
   ok: { dot: "bg-emerald-400", label: "Applied" },
   error: { dot: "bg-red-400", label: "Not applied, site unchanged" },
+  question: { dot: "bg-amber-400", label: "Needs your answer" },
 };
 
 const EXAMPLES = [
@@ -26,7 +28,6 @@ const EXAMPLES = [
   "Heading ko bara karo",
 ];
 
-const MAX_LEN = 500;
 
 function formatTime(t: number) {
   return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -39,11 +40,13 @@ function formatTime(t: number) {
  */
 export function CommandPanel() {
   const [value, setValue] = useState("");
-  const [pending, setPending] = useState<string | null>(null);
+  const pending = useEditorStore((s) => s.pendingCommand);
+  const [view, setView] = useState<"log" | "history">("log");
+  const steps = useEditorStore((s) => s.past.length + s.future.length);
   const log = useEditorStore((s) => s.log);
   const voiceEngine = useSettings((s) => s.voiceEngine);
   const voiceLanguage = useSettings((s) => s.voiceLanguage);
-  const { send, thinking } = useAgent();
+  const { thinking } = useAgent();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
@@ -65,25 +68,7 @@ export function CommandPanel() {
     listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [log.length, pending]);
 
-  /**
-   * Send one command (typed or spoken) and show it as pending in the log until the agent answers.
-   * Spoken commands continue the pipeline run the mic started; typed ones start a new run at "Thinking".
-   */
-  const run = async (command: string, spoken = false) => {
-    const pipeline = usePipeline.getState();
-    const text = command.trim().slice(0, MAX_LEN);
-    if (!text || thinking) {
-      if (spoken) pipeline.cancel();
-      return;
-    }
-    if (spoken) pipeline.mark("thinking");
-    else pipeline.begin("typed", "thinking");
-    setPending(text);
-    const outcome = await send(text);
-    setPending(null);
-    if (outcome === "skipped") pipeline.cancel();
-    else pipeline.finish(outcome !== "error");
-  };
+  const run = (command: string, spoken = false) => runCommand(command, { spoken });
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -108,7 +93,7 @@ export function CommandPanel() {
             "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
             thinking
               ? "border-brand/30 bg-brand/10 text-brand"
-              : "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300",
           )}
         >
           {thinking && <Loader2 className="size-2.5 animate-spin" aria-hidden />}
@@ -118,9 +103,30 @@ export function CommandPanel() {
         </div>
       </div>
 
+      {/* Log / History switch */}
+      <div role="tablist" aria-label="Left panel view" className="flex shrink-0 gap-1 border-b px-3 py-1.5">
+        {(["log", "history"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => setView(v)}
+            className={cn(
+              "rounded-md px-2.5 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground",
+              view === v && "bg-secondary text-foreground",
+            )}
+          >
+            {v === "log" ? "Log" : `History${steps ? ` · ${steps}` : ""}`}
+          </button>
+        ))}
+      </div>
+
       {/* Log */}
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4">
-        {log.length === 0 && !pending ? (
+        {view === "history" ? (
+          <HistoryTimeline />
+        ) : log.length === 0 && !pending ? (
           <EmptyState onPick={(t) => { setValue(t); inputRef.current?.focus(); }} />
         ) : (
           <ol className="flex flex-col gap-2" aria-label="Command log" aria-live="polite">
@@ -131,18 +137,34 @@ export function CommandPanel() {
                   layout
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={cn("rounded-lg border bg-card/60 p-3", entry.status === "error" && "border-red-400/30")}
+                  className={cn("rounded-lg border bg-card/60 p-3", entry.status === "error" && "border-red-500/30 dark:border-red-400/30")}
                 >
                   <p className="text-[13px] leading-snug break-words">{entry.text}</p>
+                  {entry.status === "question" && <span className="sr-only">Question:</span>}
                   {entry.detail && (
                     <p
                       className={cn(
                         "mt-1 text-[12px] leading-snug break-words",
-                        entry.status === "error" ? "text-red-300/90" : "text-muted-foreground",
+                        entry.status === "error" ? "text-red-600 dark:text-red-300/90" : entry.status === "question" ? "text-foreground/90" : "text-muted-foreground",
                       )}
                     >
                       {entry.detail}
                     </p>
+                  )}
+                  {entry.options && entry.options.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Answer options">
+                      {entry.options.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={thinking}
+                          onClick={() => void run(opt)}
+                          className="rounded-full border border-amber-500/40 bg-amber-400/15 px-2.5 py-1 text-[12px] text-amber-900 transition-colors hover:bg-amber-400/25 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100 dark:hover:bg-amber-400/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
                   )}
                   <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
@@ -166,9 +188,14 @@ export function CommandPanel() {
                   className="rounded-lg border border-brand/30 bg-card/60 p-3"
                 >
                   <p className="text-[13px] leading-snug break-words">{pending}</p>
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-brand">
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-brand" role="status">
                     <Loader2 className="size-3 animate-spin" aria-hidden />
-                    Thinking…
+                    Thinking
+                    <span className="thinking-dots -ml-1" aria-hidden>
+                      <span>.</span>
+                      <span>.</span>
+                      <span>.</span>
+                    </span>
                   </p>
                 </motion.li>
               )}
@@ -196,7 +223,7 @@ export function CommandPanel() {
           />
           <div className="flex items-center justify-end px-2 pb-2">
             <div className="flex items-center gap-2">
-              <span className={cn("text-[11px] tabular-nums text-muted-foreground/60", value.length > MAX_LEN * 0.9 && "text-amber-300")}>
+              <span className={cn("text-[11px] tabular-nums text-muted-foreground/60", value.length > MAX_LEN * 0.9 && "text-amber-600 dark:text-amber-300")}>
                 {value.length > 0 && `${value.length}/${MAX_LEN}`}
               </span>
               <Button

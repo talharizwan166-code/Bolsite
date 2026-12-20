@@ -1,8 +1,10 @@
-import { callAgent, type ChatMessage, type ToolCall } from "@/lib/ai";
+import { callAgent, RateLimitError, type ChatMessage, type ToolCall, type ToolDefinition } from "@/lib/ai";
 import { AGENT_SYSTEM_PROMPT, fillPrompt } from "@/lib/agent-prompt";
 import { fixImageUrls } from "@/lib/images";
+import { describeFocus, type HistoryEntry } from "@/lib/context";
 import { applyOperation, OperationError } from "@/lib/operations";
-import { TOOLS, parseToolCall, type AgentAction, type Clarification } from "@/lib/tools";
+import { detectSizeIntent, enforceSizeSteps } from "@/lib/size-rules";
+import { SECTION_PROPS_DOC, TOOLS, parseToolCall, type AgentAction, type Clarification } from "@/lib/tools";
 import type { SiteSchema } from "@/types/site";
 
 /**
@@ -14,13 +16,19 @@ import type { SiteSchema } from "@/types/site";
  * 3. If anything failed, send the errors back to the model ONCE so it can fix its calls.
  * 4. Still failing → reject the whole command. Invalid calls are never returned to the client.
  * If the model calls ask_clarification, its question is returned instead of edits (any edits are dropped).
+ * 5. Multi-part commands ("add a menu AND make it darker") that came back with a single edit get ONE follow-up
+ *    turn: the model sees its edit as applied and may add the missing parts, or call `finish`. (Some models emit
+ *    one tool call per turn.) Invalid follow-up calls are dropped; the first edits still stand.
  */
 
 export type AgentRequest = {
   command: string;
   site: SiteSchema;
   selectedSectionId?: string;
-  history: string[];
+  /** The section the last edit touched: "it"/"isko" refers to it when nothing is selected. */
+  lastEditedSectionId?: string | null;
+  /** Recent commands, oldest first, each with what it did (plain strings are accepted too). */
+  history: (HistoryEntry | string)[];
 };
 
 export type AgentResponse = {
@@ -28,7 +36,15 @@ export type AgentResponse = {
   message: string;
   /** Set when the agent asked a question instead of editing; operations is then empty. */
   clarification?: Clarification;
-  meta: { model: string; rounds: number; ms: number; promptTokens?: number; completionTokens?: number };
+  meta: {
+    model: string;
+    rounds: number;
+    ms: number;
+    promptTokens?: number;
+    completionTokens?: number;
+    /** Size values the server corrected to one step (see lib/size-rules.ts). */
+    adjustments?: string[];
+  };
 };
 
 export class AgentRejectedError extends Error {
@@ -179,15 +195,46 @@ export function checkToolCalls(calls: ToolCall[], site: SiteSchema): CheckResult
 /* Run                                                                 */
 /* ------------------------------------------------------------------ */
 
+/** History as one line per command: `"make the logo bigger" → update_section_props sec_nav01 {"logoSize":"lg"}`. */
+export function formatHistory(history: AgentRequest["history"]): string {
+  if (!history.length) return "none";
+  return (
+    "\n" +
+    history
+      .map((h) => (typeof h === "string" ? `- "${h}"` : `- "${h.command}" → ${h.result}`))
+      .join("\n")
+  );
+}
+
 export function buildSystemPrompt(req: AgentRequest): string {
-  return fillPrompt(AGENT_SYSTEM_PROMPT, {
+  const prompt = fillPrompt(AGENT_SYSTEM_PROMPT, {
     siteLanguage: "English",
     siteJson: JSON.stringify(compactSite(req.site)),
     selection: req.selectedSectionId ? JSON.stringify({ sectionId: req.selectedSectionId }) : "none",
-    lastEditedSectionId: "none",
-    history: req.history.length ? JSON.stringify(req.history) : "none",
+    lastEditedSectionId: describeFocus(req.site, req.lastEditedSectionId),
+    history: formatHistory(req.history),
   });
+  return `${prompt}\n\n## Section props (? = optional)\n${SECTION_PROPS_DOC}`;
 }
+
+/** "and", "aur", "phir", "then", "also", commas, "&": the command probably asks for more than one thing. */
+const MULTI_PART = /\b(and|aur|or bhi|phir|then|also|plus|saath)\b|[,&]|اور|پھر/i;
+export function looksMultiPart(command: string): boolean {
+  return MULTI_PART.test(command);
+}
+
+const FINISH_TOOL: ToolDefinition = {
+  type: "function",
+  function: {
+    name: "finish",
+    description: "Call this when every part of the user's command has been done and no more edits are needed.",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+  },
+};
+
+const MAX_FOLLOW_UP_WAIT_S = 30;
+
+const isEdit = (a: AgentAction) => a.op !== "undo" && a.op !== "ask_clarification";
 
 export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
   const started = Date.now();
@@ -214,10 +261,22 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
     }
 
     if (check.errors.length === 0) {
+      let actions = check.actions;
+      let rounds = round;
+      if (actions.length === 1 && isEdit(actions[0]) && looksMultiPart(req.command)) {
+        const more = await continueCommand(system, [...messages, result.assistantMessage], result.toolCalls, req.site, actions);
+        promptTokens += more.promptTokens;
+        completionTokens += more.completionTokens;
+        actions = [...actions, ...more.actions];
+        rounds++;
+      }
+      // "bigger" = exactly one step: correct any size the model jumped or moved the wrong way.
+      const sized = enforceSizeSteps(actions, req.site, detectSizeIntent(req.command));
+      if (sized.adjustments.length) console.info("[agent] size steps corrected:", sized.adjustments);
       return {
-        operations: check.actions,
-        message: summarize(check.actions, req.site),
-        meta: meta(),
+        operations: sized.actions,
+        message: summarize(sized.actions, req.site),
+        meta: { ...meta(), rounds, ...(sized.adjustments.length ? { adjustments: sized.adjustments } : {}) },
       };
     }
 
@@ -238,4 +297,57 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
     }
   }
   throw new Error("unreachable");
+}
+
+/**
+ * One follow-up turn for a multi-part command: report the first edits as applied and let the model add what is
+ * missing (or call finish). Only edits that validate on top of the first ones are kept; anything else is dropped.
+ */
+async function continueCommand(
+  system: string,
+  messages: ChatMessage[],
+  calls: ToolCall[],
+  site: SiteSchema,
+  done: AgentAction[],
+): Promise<{ actions: AgentAction[]; promptTokens: number; completionTokens: number }> {
+  const none = { actions: [], promptTokens: 0, completionTokens: 0 };
+  let current: SiteSchema;
+  try {
+    current = done.reduce((s, a) => applyOperation(s, a), site);
+  } catch {
+    return none;
+  }
+  const followUp: ChatMessage[] = [
+    ...messages,
+    ...calls.map((c): ChatMessage => ({ role: "tool", tool_call_id: c.id, content: "OK, applied." })),
+    {
+      role: "user",
+      content:
+        "That part is done. If my command asked for anything else that is not done yet, call those tools now (section ids are unchanged). If everything is done, call finish.",
+    },
+  ];
+  const call = () => callAgent({ system, messages: followUp, tools: [...TOOLS, FINISH_TOOL] });
+  try {
+    let result;
+    try {
+      result = await call();
+    } catch (err) {
+      // Free-tier tokens-per-minute limits often trip on this second call: wait it out once (max 30 s).
+      if (!(err instanceof RateLimitError) || (err.retryAfterSeconds ?? 99) > MAX_FOLLOW_UP_WAIT_S) throw err;
+      await new Promise((r) => setTimeout(r, ((err.retryAfterSeconds ?? 0) + 1) * 1000));
+      result = await call();
+    }
+    const tokens = { promptTokens: result.usage?.promptTokens ?? 0, completionTokens: result.usage?.completionTokens ?? 0 };
+    const edits = result.toolCalls.filter((c) => c.name !== "finish" && c.name !== "undo" && c.name !== "ask_clarification");
+    if (!edits.length) return { actions: [], ...tokens };
+    const check = checkToolCalls(edits, current);
+    if (check.errors.length) {
+      console.warn("[agent] follow-up edits dropped:", check.errors);
+      return { actions: [], ...tokens };
+    }
+    return { actions: check.actions.filter(isEdit), ...tokens };
+  } catch (err) {
+    console.warn("[agent] follow-up turn failed, keeping the first edits:", err instanceof Error ? err.message : err);
+    return none;
+  }
 }

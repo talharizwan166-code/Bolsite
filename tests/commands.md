@@ -1,0 +1,35 @@
+# BolSite test commands
+
+Every command runs against the sample bakery site (`lib/sample-site.ts`). Section ids:
+`sec_nav01` navbar (logoSize md) · `sec_hero01` hero (headingSize xl) · `sec_menu01` menu (6 items) ·
+`sec_testi01` testimonials · `sec_contact01` contact · `sec_footer01` footer. Theme background `#FFF7FA`.
+
+Format (parsed by `lib/eval/commands.ts`):
+
+- **context**: `last=<sectionId>` is the last edited section (for "it" / "isko"); `site=urdu` sets the site language.
+- **expected**: op patterns separated by `;` (all must appear, any order, extra ops allowed). `||` separates whole alternatives.
+  `op(sectionId){key=value}`. Values: `*` any, `~text` contains, `hue:blue`, `dark`/`light`, `darker`/`lighter` (than the starting theme), `key#=4` array length; anything else is an exact match.
+
+Run live (calls Groq, about 40 s per command because of the free-tier limits):
+`npm run dev` in one terminal, then `npm run eval:commands` (set `EVAL_URL` if the server is not on http://localhost:3000). Filter with `EVAL_IDS=E1,E2` or `EVAL_LANG=roman`.
+Results are written to `results/commands.md`.
+
+## Week 4: English and Roman Urdu (15)
+
+| id | lang | command | context | expected |
+|----|------|---------|---------|----------|
+| E1 | en | make the heading say Fresh Bakes | | `update_section_props(sec_hero01){heading=Fresh Bakes}` |
+| E2 | en | make the logo bigger | | `update_section_props(sec_nav01){logoSize=lg}` |
+| E3 | en | make it bigger | last=sec_nav01 | `update_section_props(sec_nav01){logoSize=lg}` |
+| E4 | en | make the heading a bit smaller | | `update_section_props(sec_hero01){headingSize=lg}` |
+| E5 | en | add a gallery section | | `add_section{type=gallery}` |
+| E6 | en | change the theme to dark blue | | `set_theme{primary=hue:blue}` |
+| E7 | en | remove the testimonials | | `remove_section(sec_testi01)` |
+| E8 | en | add a menu with 4 cakes and make the whole site darker | | `add_section{type=menu, items#=4}; set_theme{background=darker}` |
+| E9 | en | move the contact section up | | `move_section(sec_contact01){direction=up}` |
+| E10 | en | undo | | `undo` |
+| E11 | en | change the colour | | `ask_clarification` |
+| R1 | roman | heading ko bara karo | | `update_section_props(sec_hero01){headingSize=2xl}` |
+| R2 | roman | rang neela kar do | | `set_theme{primary=hue:blue}` |
+| R3 | roman | contact wala hissa hata do | | `remove_section(sec_contact01)` |
+| R4 | roman | isko chhota karo | last=sec_nav01 | `update_section_props(sec_nav01){logoSize=sm}` |

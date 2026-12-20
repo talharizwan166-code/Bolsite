@@ -90,6 +90,16 @@ function parseRetryAfter(res: Response): number | null {
   return Number.isNaN(date) ? null : Math.max(0, (date - Date.now()) / 1000);
 }
 
+/** Dev only: print the provider's remaining request/token budget (response headers, never the key). */
+function logRateLimits(res: Response) {
+  if (process.env.NODE_ENV !== "development") return;
+  const h = (name: string) => res.headers.get(`x-ratelimit-${name}`);
+  if (!h("limit-tokens") && !h("limit-requests")) return;
+  console.info(
+    `[ai] ${res.status} · tokens/min ${h("remaining-tokens")}/${h("limit-tokens")} (reset ${h("reset-tokens")}) · requests/day ${h("remaining-requests")}/${h("limit-requests")}`,
+  );
+}
+
 function safeJson(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -140,6 +150,7 @@ export async function callAgent({
     throw new AIError(timedOut ? "The AI took too long to answer. Try again." : "Could not reach the AI service.", 504);
   }
 
+  logRateLimits(res);
   if (res.status === 429) throw new RateLimitError(parseRetryAfter(res));
 
   const body = (await res.json().catch(() => null)) as GroqResponse | GroqErrorBody | null;
