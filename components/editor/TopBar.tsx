@@ -14,6 +14,7 @@ import { useEditorStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { DeviceMode } from "@/types/site";
 import { BrandMark } from "./BrandMark";
+import { UserMenu } from "@/components/auth/UserMenu";
 
 function Hint({ label, children }: { label: string; children: ReactElement }) {
   return (
@@ -127,6 +128,7 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, comp
             </Button>
           </span>
         </Hint>
+        <UserMenu compact={compact} />
       </div>
     </header>
   );

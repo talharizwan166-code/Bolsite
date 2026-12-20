@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { PanelBottomOpen, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SignInBanner } from "@/components/auth/SignInBanner";
 import { MicButton } from "@/components/voice/MicButton";
 import { runCommand } from "@/lib/run-command";
 import { useSettings } from "@/lib/settings";
@@ -58,6 +59,7 @@ export function EditorShell() {
       className={cn("flex h-dvh flex-col overflow-hidden bg-background text-foreground", ui === "ur" && "font-[family-name:var(--font-site-naskh)]")}
     >
       <TopBar device={device} onDeviceChange={setDevice} onShowShortcuts={() => setShortcutsOpen(true)} onExport={() => setExportOpen(true)} compact={phone} />
+      <SignInBanner />
       {phone ? (
         <PhoneLayout />
       ) : (
