@@ -222,7 +222,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
             disabled={!canStart}
             {...pointerHandlers}
             className={cn(
-              "relative grid size-16 touch-none place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_12px_32px_-8px] shadow-brand/70 transition-transform select-none focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none disabled:opacity-60",
+              "relative grid size-16 touch-none place-items-center rounded-full bg-brand-fill text-brand-foreground shadow-[0_12px_32px_-8px] shadow-brand/70 transition-transform select-none focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none disabled:opacity-60",
               listening && "scale-110",
             )}
           >
@@ -303,7 +303,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
             className={cn(
               "relative grid size-16 touch-none place-items-center rounded-full border transition-[background-color,box-shadow,transform] duration-150 select-none focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
               listening
-                ? "scale-105 border-brand bg-brand text-brand-foreground shadow-[0_0_32px_-4px] shadow-brand/70"
+                ? "scale-105 border-brand bg-brand-fill text-brand-foreground shadow-[0_0_32px_-4px] shadow-brand/70"
                 : "bg-card text-foreground hover:border-brand/50 hover:bg-brand/10",
             )}
           >

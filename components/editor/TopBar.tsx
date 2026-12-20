@@ -112,7 +112,7 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = fals
         </Hint>
         <Hint label="Publishing is coming soon">
           <span className="inline-flex">
-            <Button size="sm" className="bg-brand text-brand-foreground hover:bg-brand/85" disabled>
+            <Button size="sm" className="bg-brand-fill text-brand-foreground hover:bg-brand-fill/85" disabled>
               <Rocket /> <span className={cn(compact && "sr-only")}>Publish</span>
             </Button>
           </span>

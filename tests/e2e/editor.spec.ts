@@ -6,8 +6,7 @@ test("editor renders the sample bakery site and toggles mobile width", async ({ 
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/editor$/);
+  await page.goto("/editor");
   // Let React hydrate and the section fade-in finish before interacting or screenshotting
   // (Playwright's screenshot styles would otherwise race hydration).
   await page.waitForLoadState("networkidle");

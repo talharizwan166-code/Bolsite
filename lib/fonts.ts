@@ -1,16 +1,17 @@
 import { Inter, Nunito, Playfair_Display, Poppins, Roboto_Mono } from "next/font/google";
 import type { FontKey } from "@/types/site";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-site-inter", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-site-inter", display: "swap", preload: false });
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-site-poppins",
+  preload: false,
   display: "swap",
 });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-site-playfair", display: "swap" });
-const nunito = Nunito({ subsets: ["latin"], variable: "--font-site-nunito", display: "swap" });
-const robotoMono = Roboto_Mono({ subsets: ["latin"], variable: "--font-site-roboto-mono", display: "swap" });
+const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-site-playfair", display: "swap", preload: false });
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-site-nunito", display: "swap", preload: false });
+const robotoMono = Roboto_Mono({ subsets: ["latin"], variable: "--font-site-roboto-mono", display: "swap", preload: false });
 
 /** Class names that register every site font's CSS variable. Put on <html>. */
 export const siteFontVariables = [inter, poppins, playfair, nunito, robotoMono]

@@ -27,7 +27,8 @@ export const useSettings = create<Settings>()(
     {
       name: "bolsite:settings",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      // window.localStorage (not the bare global): Node 26 has its own experimental localStorage that warns during prerender.
+      storage: createJSONStorage(() => window.localStorage),
       skipHydration: true,
       partialize: ({ voiceEngine, voiceLanguage }) => ({ voiceEngine, voiceLanguage }),
     },

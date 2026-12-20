@@ -201,7 +201,7 @@ export function CommandPanel() {
                 size="icon-sm"
                 aria-label="Send command"
                 disabled={!value.trim() || thinking}
-                className="rounded-lg bg-brand text-brand-foreground hover:bg-brand/85"
+                className="rounded-lg bg-brand-fill text-brand-foreground hover:bg-brand-fill/85"
               >
                 <ArrowUp />
               </Button>
