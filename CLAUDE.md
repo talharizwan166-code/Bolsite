@@ -35,6 +35,13 @@ You are my senior full-stack engineer. We are building "BolSite", a voice-contro
 - After each task: list the files you changed, tell me exactly how to test it, and stop. Do not start the next week's work on your own.
 - If something is ambiguous, make a sensible choice, state it in one line, and continue.
 
+## Backend (Weeks 9-12)
+- Supabase (Postgres + Auth) is the only database. Use @supabase/supabase-js and @supabase/ssr. Server code that needs elevated access uses the service role key in lib/supabase/admin.ts (server-only, import "server-only"); everything else uses the user's session.
+- Every table has Row Level Security ON. Owners can only read and write their own rows. Write all schema changes as SQL migration files in supabase/migrations/ and tell me to run them in the Supabase SQL editor.
+- Public endpoints that anonymous visitors can call (form submissions, page views) live under /api/public/*, validate input with Zod, rate-limit per IP and per site, use a honeypot field against spam, and never return other people's data.
+- Email goes through ONE file: lib/email.ts (Resend), so the provider can change later.
+- Keep the free tiers in mind: no paid add-ons. Keep the app working when a user is logged out (local-only mode with IndexedDB stays as the fallback).
+
 ## Implementation notes (kept up to date)
 - Preview responsiveness uses Tailwind **container queries** (`@container` on the site root, `@md:`/`@3xl:` variants in sections), not viewport breakpoints, so the desktop/mobile toggle in the editor reflows the site correctly.
 - Theme is applied through CSS variables (`--site-primary`, `--site-secondary`, `--site-bg`, `--site-text`, `--site-font`, `--site-radius`) on the renderer root.
