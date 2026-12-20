@@ -176,6 +176,78 @@ export async function callAgent({
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Speech to text (Whisper)                                            */
+/* ------------------------------------------------------------------ */
+
+const WHISPER_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
+const DEFAULT_WHISPER_MODEL = "whisper-large-v3-turbo";
+
+export type Transcription = {
+  text: string;
+  /** Detected (or forced) language as Whisper reports it, e.g. "english", "urdu". */
+  language: string | null;
+  /** Audio length in seconds, when the provider reports it. */
+  durationSec: number | null;
+  model: string;
+};
+
+/**
+ * Transcribe one audio clip. `language` is an ISO-639-1 code ("en", "ur"); omit it to let Whisper detect.
+ * The filename's extension tells the provider the container format (webm, ogg, mp4, wav…).
+ */
+export async function transcribeAudio({
+  audio,
+  filename,
+  language,
+}: {
+  audio: Blob;
+  filename: string;
+  language?: string;
+}): Promise<Transcription> {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  if (!apiKey) throw new AIConfigError("GROQ_API_KEY is not set. Add it to .env.local and restart the dev server.");
+
+  const model = process.env.GROQ_WHISPER_MODEL?.trim() || DEFAULT_WHISPER_MODEL;
+  const form = new FormData();
+  form.append("file", audio, filename);
+  form.append("model", model);
+  form.append("response_format", "verbose_json");
+  form.append("temperature", "0");
+  if (language) form.append("language", language);
+
+  let res: Response;
+  try {
+    res = await fetch(WHISPER_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: form,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: "no-store",
+    });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+    throw new AIError(timedOut ? "Transcription took too long. Try a shorter command." : "Could not reach the speech service.", 504);
+  }
+
+  if (res.status === 429) throw new RateLimitError(parseRetryAfter(res));
+  const body = (await res.json().catch(() => null)) as WhisperResponse | GroqErrorBody | null;
+  if (!res.ok) {
+    if (res.status === 401) throw new AIConfigError("GROQ_API_KEY was rejected (401). Check the key in .env.local.");
+    const err = (body as GroqErrorBody | null)?.error;
+    throw new AIError(`Transcription failed (${res.status})${err?.message ? `: ${err.message}` : ""}`, 502);
+  }
+  const data = body as WhisperResponse;
+  return {
+    text: (data.text ?? "").trim(),
+    language: data.language ?? null,
+    durationSec: typeof data.duration === "number" ? data.duration : null,
+    model,
+  };
+}
+
+type WhisperResponse = { text?: string; language?: string; duration?: number };
+
 type GroqResponse = {
   model?: string;
   choices?: { message?: { content?: string | null; tool_calls?: RawToolCall[] } }[];

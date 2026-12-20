@@ -5,6 +5,10 @@ import { ArrowUp, Clock3, Command, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { MicButton } from "@/components/voice/MicButton";
+import { VoiceSettings } from "@/components/voice/VoiceSettings";
+import { VoiceStatus } from "@/components/voice/VoiceStatus";
+import { useSettings } from "@/lib/settings";
+import { usePipeline } from "@/lib/voice/pipeline";
 import { useEditorStore, type LogEntry } from "@/lib/store";
 import { useAgent } from "@/lib/use-agent";
 import { cn } from "@/lib/utils";
@@ -37,6 +41,8 @@ export function CommandPanel() {
   const [value, setValue] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const log = useEditorStore((s) => s.log);
+  const voiceEngine = useSettings((s) => s.voiceEngine);
+  const voiceLanguage = useSettings((s) => s.voiceLanguage);
   const { send, thinking } = useAgent();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
@@ -59,13 +65,24 @@ export function CommandPanel() {
     listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [log.length, pending]);
 
-  /** Send one command (typed or spoken) and show it as pending in the log until the agent answers. */
-  const run = async (command: string) => {
+  /**
+   * Send one command (typed or spoken) and show it as pending in the log until the agent answers.
+   * Spoken commands continue the pipeline run the mic started; typed ones start a new run at "Thinking".
+   */
+  const run = async (command: string, spoken = false) => {
+    const pipeline = usePipeline.getState();
     const text = command.trim().slice(0, MAX_LEN);
-    if (!text || thinking) return;
+    if (!text || thinking) {
+      if (spoken) pipeline.cancel();
+      return;
+    }
+    if (spoken) pipeline.mark("thinking");
+    else pipeline.begin("typed", "thinking");
     setPending(text);
-    await send(text);
+    const outcome = await send(text);
     setPending(null);
+    if (outcome === "skipped") pipeline.cancel();
+    else pipeline.finish(outcome !== "error");
   };
 
   const submit = async (e?: FormEvent) => {
@@ -85,6 +102,7 @@ export function CommandPanel() {
           <Command className="size-3.5 text-muted-foreground" aria-hidden />
           Command
         </h2>
+        <div className="flex items-center gap-1.5">
         <span
           className={cn(
             "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
@@ -96,6 +114,8 @@ export function CommandPanel() {
           {thinking && <Loader2 className="size-2.5 animate-spin" aria-hidden />}
           {thinking ? "Thinking" : "Agent ready"}
         </span>
+        <VoiceSettings />
+        </div>
       </div>
 
       {/* Log */}
@@ -198,7 +218,8 @@ export function CommandPanel() {
         </p>
       </form>
 
-      <MicButton busy={thinking} onTranscript={(text) => void run(text)} />
+      <VoiceStatus />
+      <MicButton busy={thinking} engine={voiceEngine} language={voiceLanguage} onTranscript={(text) => void run(text, true)} />
     </aside>
   );
 }

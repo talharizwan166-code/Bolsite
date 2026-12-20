@@ -1,10 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
-import { Mic, MicOff } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { Loader2, Mic, MicOff } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { browserLang, effectiveEngine, whisperLang, type VoiceEngine, type VoiceLanguage } from "@/lib/voice/audio";
+import { usePipeline } from "@/lib/voice/pipeline";
+import { transcribe, TranscribeError } from "@/lib/voice/transcribe-client";
 import { useAudioLevel } from "@/lib/voice/useAudioLevel";
+import { useRecorder } from "@/lib/voice/useRecorder";
 import { useSpeechRecognition } from "@/lib/voice/useSpeechRecognition";
 import { isTextInput, toSpeechError, type SpeechError } from "@/lib/voice/speech-utils";
 import { cn } from "@/lib/utils";
@@ -17,17 +21,22 @@ type Props = {
   onTranscript: (text: string) => void;
   /** True while the agent is busy: the mic can't start a new command. */
   busy?: boolean;
-  /** BCP-47 recognition language. */
-  lang?: string;
+  /** Preferred engine; falls back to the other one if this browser can't do it. */
+  engine?: VoiceEngine;
+  language?: VoiceLanguage;
 };
 
 /**
  * Push-to-talk mic: hold the button (or hold Space when no text field is focused), speak, let go.
- * Shows a pulsing ring, a live level meter and the transcript (interim greyed, final full contrast).
+ * Browser engine: Web Speech API, live interim text. Whisper engine: record → /api/transcribe → text.
+ * Each press is timed through the pipeline store (Listening → Transcribing → Thinking → Applied).
  */
-export function MicButton({ onTranscript, busy = false, lang = "en-US" }: Props) {
+export function MicButton({ onTranscript, busy = false, engine = "browser", language = "en" }: Props) {
   const pressedAt = useRef(0);
   const reduceMotion = useReducedMotion();
+  const pipeline = usePipeline;
+  const [transcribing, setTranscribing] = useState(false);
+  const [lastHeard, setLastHeard] = useState("");
 
   const reportError = useCallback((err: SpeechError) => {
     if (err.code === "aborted") return;
@@ -35,40 +44,92 @@ export function MicButton({ onTranscript, busy = false, lang = "en-US" }: Props)
     else toast.error(err.message, { id: `mic-${err.code}` });
   }, []);
 
+  const emptyPress = useCallback(() => {
+    pipeline.getState().cancel();
+    if (Date.now() - pressedAt.current < TAP_MS)
+      toast.info("Hold the mic button (or Space) while you speak, then let go.", { id: "mic-tap" });
+    else toast.info("I didn't catch that. Try again a little louder.", { id: "mic-empty" });
+  }, [pipeline]);
+
+  const deliver = useCallback(
+    (text: string) => {
+      setLastHeard(text);
+      onTranscript(text);
+    },
+    [onTranscript],
+  );
+
+  /* Browser engine ---------------------------------------------------- */
   const speech = useSpeechRecognition({
-    lang,
-    onError: reportError,
-    onEnd: (text) => {
-      if (text) onTranscript(text);
-      else if (Date.now() - pressedAt.current < TAP_MS)
-        toast.info("Hold the mic button (or Space) while you speak, then let go.", { id: "mic-tap" });
-      else toast.info("I didn't catch that. Try again a little louder.", { id: "mic-empty" });
+    lang: browserLang(language),
+    onError: (err) => {
+      pipeline.getState().cancel();
+      reportError(err);
+    },
+    onEnd: (text) => (text ? deliver(text) : emptyPress()),
+  });
+
+  /* Whisper engine ---------------------------------------------------- */
+  const recorder = useRecorder({
+    onError: (name) => {
+      pipeline.getState().cancel();
+      reportError(toSpeechError(name));
+    },
+    onRecorded: async (blob, durationMs) => {
+      if (!blob || durationMs < TAP_MS) return emptyPress();
+      setTranscribing(true);
+      try {
+        const { text } = await transcribe(blob, whisperLang(language));
+        if (text) deliver(text);
+        else emptyPress();
+      } catch (err) {
+        const message = err instanceof TranscribeError ? err.message : "Transcription failed. Try again.";
+        pipeline.getState().cancel(message);
+        if (err instanceof TranscribeError && err.status === 429) toast.warning(message, { id: "stt-rate" });
+        else toast.error(message, { id: "stt-error" });
+      } finally {
+        setTranscribing(false);
+      }
     },
   });
-  const { supported, listening, audioStarted, stopping, start, stop } = speech;
 
-  // The meter opens its own stream, only once recognition already has the mic (audiostart) and until the user lets go.
-  // If *that* stream is denied, stop recognition too and explain once.
-  const level = useAudioLevel(listening && audioStarted && !stopping, (name) => {
+  const mode = effectiveEngine(engine, speech.supported, recorder.supported);
+  const whisper = mode === "whisper";
+  const listening = whisper ? recorder.recording : speech.listening;
+  const stopping = whisper ? false : speech.stopping;
+
+  // The meter opens its own stream while the user holds the button (browser engine: only after audiostart).
+  const meterOn = whisper ? recorder.recording : speech.listening && speech.audioStarted && !speech.stopping;
+  const level = useAudioLevel(meterOn, (name) => {
     const err = toSpeechError(name);
-    if (err.code === "not-allowed" || err.code === "audio-capture") {
-      stop();
+    if (!whisper && (err.code === "not-allowed" || err.code === "audio-capture")) {
+      speech.stop();
       reportError(err);
     }
   });
 
-  const canStart = supported === true && !busy;
+  const canStart = (mode === "browser" || mode === "whisper") && !busy && !transcribing;
   const press = useCallback(() => {
     if (!canStart || listening) return;
     pressedAt.current = Date.now();
-    start();
-  }, [canStart, listening, start]);
+    pipeline.getState().begin(whisper ? "whisper" : "browser", "listening");
+    if (whisper) void recorder.start();
+    else speech.start();
+  }, [canStart, listening, pipeline, whisper, recorder, speech]);
+
+  const release = useCallback(() => {
+    const active = whisper ? recorder.recording : speech.listening && !speech.stopping;
+    if (!active) return;
+    pipeline.getState().mark("transcribing");
+    if (whisper) recorder.stop();
+    else speech.stop();
+  }, [whisper, recorder, speech, pipeline]);
 
   // Hold Space to talk, unless a text field has focus (then Space types a space).
-  // Subscribed once; the latest press/stop are read through a ref so a re-render mid-hold can't lose the keyup.
-  const actions = useRef({ press, stop });
+  // Subscribed once; the latest press/release are read through a ref so a re-render mid-hold can't lose the keyup.
+  const actions = useRef({ press, release });
   useEffect(() => {
-    actions.current = { press, stop };
+    actions.current = { press, release };
   });
   useEffect(() => {
     let holding = false;
@@ -83,12 +144,12 @@ export function MicButton({ onTranscript, busy = false, lang = "en-US" }: Props)
       if (e.code !== "Space" || !holding) return;
       e.preventDefault();
       holding = false;
-      actions.current.stop();
+      actions.current.release();
     };
     const blur = () => {
       if (!holding) return;
       holding = false;
-      actions.current.stop();
+      actions.current.release();
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -100,20 +161,47 @@ export function MicButton({ onTranscript, busy = false, lang = "en-US" }: Props)
     };
   }, []);
 
-  if (supported === false) return <UnsupportedNotice />;
+  if (mode === null) return <UnsupportedNotice />;
 
-  const hint = stopping ? "Finishing…" : listening ? "Listening… let go to send" : busy ? "Agent is working…" : "Hold to talk, or hold Space";
+  const hint = transcribing
+    ? "Transcribing with Whisper…"
+    : stopping
+      ? "Finishing…"
+      : listening
+        ? "Listening… let go to send"
+        : busy
+          ? "Agent is working…"
+          : "Hold to talk, or hold Space";
 
   return (
-    <div className="shrink-0 border-t px-3 pt-3 pb-4" data-testid="voice-panel">
+    <div className="shrink-0 border-t px-3 pt-3 pb-4" data-testid="voice-panel" data-engine={mode}>
+      {engine === "browser" && mode === "whisper" && (
+        <p className="mb-2 text-[11px] text-muted-foreground" data-testid="voice-fallback">
+          This browser has no built-in speech recognition, so BolSite uses Whisper instead.
+        </p>
+      )}
       {/* Live transcript */}
       <div className="mb-3 min-h-[44px] rounded-lg border border-dashed bg-background/40 px-3 py-2 text-[13px] leading-snug" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           {listening ? (
             <motion.p key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-testid="voice-transcript">
-              {speech.finalText && <span className="text-foreground">{speech.finalText} </span>}
-              {speech.interimText && <span className="text-muted-foreground/70 italic">{speech.interimText}</span>}
-              {!speech.finalText && !speech.interimText && <span className="text-muted-foreground/60">Listening…</span>}
+              {whisper ? (
+                <span className="text-muted-foreground/70">Recording… let go to send</span>
+              ) : (
+                <>
+                  {speech.finalText && <span className="text-foreground">{speech.finalText} </span>}
+                  {speech.interimText && <span className="text-muted-foreground/70 italic">{speech.interimText}</span>}
+                  {!speech.finalText && !speech.interimText && <span className="text-muted-foreground/60">Listening…</span>}
+                </>
+              )}
+            </motion.p>
+          ) : transcribing ? (
+            <motion.p key="stt" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <Loader2 className="size-3 animate-spin" aria-hidden /> Transcribing…
+            </motion.p>
+          ) : lastHeard ? (
+            <motion.p key="heard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-foreground" data-testid="voice-heard">
+              {lastHeard}
             </motion.p>
           ) : (
             <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-muted-foreground/60">
@@ -146,9 +234,9 @@ export function MicButton({ onTranscript, busy = false, lang = "en-US" }: Props)
               e.currentTarget.setPointerCapture(e.pointerId);
               press();
             }}
-            onPointerUp={stop}
-            onPointerCancel={stop}
-            onLostPointerCapture={stop}
+            onPointerUp={release}
+            onPointerCancel={release}
+            onLostPointerCapture={release}
             onContextMenu={(e) => e.preventDefault()}
             className={cn(
               "relative grid size-16 touch-none place-items-center rounded-full border transition-[background-color,box-shadow,transform] duration-150 select-none focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
@@ -207,9 +295,8 @@ function UnsupportedNotice() {
       <div className="flex gap-3 rounded-lg border bg-card/60 p-3">
         <MicOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <p className="text-[12px] leading-relaxed text-muted-foreground">
-          <span className="font-medium text-foreground">Voice isn’t available in this browser.</span> For instant voice input
-          open BolSite in Chrome or Edge. You can still type commands above. An accurate voice mode that works in every
-          browser is on its way.
+          <span className="font-medium text-foreground">Voice isn’t available in this browser.</span> It can’t record audio
+          or recognise speech. Open BolSite in a recent Chrome, Edge, Safari or Firefox, or type commands above.
         </p>
       </div>
     </div>

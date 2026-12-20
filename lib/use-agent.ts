@@ -8,19 +8,22 @@ import type { AgentAction, Clarification } from "@/lib/tools";
 type AgentOk = { operations: AgentAction[]; message: string; clarification?: Clarification; meta?: { ms: number; rounds: number } };
 type AgentErr = { error: string; code?: string; retryAfter?: number | null; details?: string[] };
 
+/** What happened to a command: edits applied, a question asked, nothing applied (error), or not sent (busy/empty). */
+export type AgentOutcome = "applied" | "question" | "error" | "skipped";
+
 /**
  * Send a command to /api/agent and apply the result.
  * Edits are applied with store.applyOperations (re-validated on the client, one undo step per run of edits);
- * an `undo` action calls store.undo(). One command at a time: returns false if the agent is already busy.
+ * an `undo` action calls store.undo(). One command at a time: returns "skipped" if the agent is already busy.
  */
 export function useAgent() {
   const thinking = useEditorStore((s) => s.thinking);
 
-  const send = useCallback(async (command: string): Promise<boolean> => {
+  const send = useCallback(async (command: string): Promise<AgentOutcome> => {
     const store = useEditorStore.getState();
-    if (store.thinking) return false;
+    if (store.thinking) return "skipped";
     const text = command.trim();
-    if (!text) return false;
+    if (!text) return "skipped";
 
     store.setThinking(true);
     try {
@@ -41,22 +44,20 @@ export function useAgent() {
         const message = err.error ?? `Server error (${res.status})`;
         store.addLog(text, "error", message);
         if (res.status === 429) toast.warning(message);
-        return true;
+        return "error";
       }
 
       store.pushCommand(text);
       if (data.clarification) {
-        // The agent asked instead of guessing. Answer options become clickable in Week 4; for now they are shown.
         const { question, options } = data.clarification;
         store.addLog(text, "ok", `Question: ${question} (${options.join(" / ")})`);
         toast.info(question, { description: `Say or type one of: ${options.join(", ")}` });
-        return true;
+        return "question";
       }
-      applyActions(text, data);
-      return true;
+      return applyActions(text, data) ? "applied" : "error";
     } catch {
       store.addLog(text, "error", "Network error: could not reach the server.");
-      return true;
+      return "error";
     } finally {
       useEditorStore.getState().setThinking(false);
     }
@@ -66,13 +67,13 @@ export function useAgent() {
 }
 
 /** Apply actions in order: consecutive edits form ONE history step; `undo` steps back through history. */
-function applyActions(command: string, { operations, message, meta }: AgentOk) {
+function applyActions(command: string, { operations, message, meta }: AgentOk): boolean {
   const store = useEditorStore.getState();
   const detail = meta ? `${message} · ${(meta.ms / 1000).toFixed(1)} s` : message;
 
   if (operations.length === 0) {
     store.addLog(command, "error", "The agent returned no edits.");
-    return;
+    return false;
   }
 
   let batch: AgentAction[] = [];
@@ -92,13 +93,14 @@ function applyActions(command: string, { operations, message, meta }: AgentOk) {
       continue;
     }
     flush();
-    if (!ok) return;
+    if (!ok) return false;
     if (!useEditorStore.getState().canUndo) {
       store.addLog(command, "error", "Nothing to undo.");
-      return;
+      return false;
     }
     useEditorStore.getState().undo();
   }
   flush();
   if (!logged && ok) store.addLog(command, "ok", detail);
+  return ok;
 }

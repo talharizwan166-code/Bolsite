@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSettings } from "@/lib/settings";
 import { useHistoryShortcuts } from "@/lib/use-history-shortcuts";
 import type { DeviceMode } from "@/types/site";
 import { CommandPanel } from "./CommandPanel";
@@ -10,6 +11,10 @@ import { TopBar } from "./TopBar";
 export function EditorShell() {
   const [device, setDevice] = useState<DeviceMode>("desktop");
   useHistoryShortcuts();
+  // Load saved preferences after mount (skipHydration keeps SSR and first render identical).
+  useEffect(() => {
+    void useSettings.persist.rehydrate();
+  }, []);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
