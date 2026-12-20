@@ -13,6 +13,7 @@ import { useSpeechRecognition } from "@/lib/voice/useSpeechRecognition";
 import { spaceIsTaken, toSpeechError, type SpeechError } from "@/lib/voice/speech-utils";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
+import { useVoiceBus } from "@/lib/voice/voice-bus";
 
 const TAP_MS = 350; // a press shorter than this with no words is a tap: remind the user to hold
 const BARS = [0.55, 0.8, 1, 0.8, 0.55];
@@ -135,6 +136,19 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
   useEffect(() => {
     actions.current = { press, release };
   });
+  // Other UI ("Speak to edit") can start/stop this mic through the voice bus; report whether we are listening.
+  useEffect(() => {
+    useVoiceBus.getState().setListening(listening);
+  }, [listening]);
+  useEffect(
+    () =>
+      useVoiceBus.subscribe((state, prev) => {
+        if (!state.request || state.request === prev.request) return;
+        if (state.request.action === "start") actions.current.press();
+        else actions.current.release();
+      }),
+    [],
+  );
   useEffect(() => {
     let holding = false;
     const down = (e: KeyboardEvent) => {

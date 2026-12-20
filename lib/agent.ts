@@ -2,6 +2,7 @@ import { callAgent, RateLimitError, type ChatMessage, type ToolCall, type ToolDe
 import { AGENT_SYSTEM_PROMPT, fillPrompt } from "@/lib/agent-prompt";
 import { fixImageUrls } from "@/lib/images";
 import { describeFocus, type HistoryEntry } from "@/lib/context";
+import { describeSelection, type Selection } from "@/lib/selection";
 import { applyOperation, OperationError } from "@/lib/operations";
 import { detectSizeIntent, enforceSizeSteps } from "@/lib/size-rules";
 import { SECTION_PROPS_DOC, TOOLS, parseToolCall, type AgentAction, type Clarification } from "@/lib/tools";
@@ -24,7 +25,8 @@ import type { SiteSchema } from "@/types/site";
 export type AgentRequest = {
   command: string;
   site: SiteSchema;
-  selectedSectionId?: string;
+  /** What the user clicked in the preview: "this" / "isko" refers to it. */
+  selection?: Selection | null;
   /** The section the last edit touched: "it"/"isko" refers to it when nothing is selected. */
   lastEditedSectionId?: string | null;
   /** Recent commands, oldest first, each with what it did (plain strings are accepted too). */
@@ -123,6 +125,8 @@ function describeAction(action: AgentAction, site: SiteSchema): string {
       return `Renamed the site to "${action.args.name}"`;
     case "set_section_hidden":
       return `${action.args.hidden ? "Hid" : "Showed"} the ${typeOf(action.args.sectionId)} section`;
+    case "duplicate_section":
+      return `Duplicated the ${typeOf(action.args.sectionId)} section`;
     case "set_site_language":
       return `Switched the site language to ${action.args.language === "ur" ? "Urdu" : "English"}`;
     case "move_section_to":
@@ -219,7 +223,7 @@ export function buildSystemPrompt(req: AgentRequest): string {
   const prompt = fillPrompt(AGENT_SYSTEM_PROMPT, {
     siteLanguage: req.site.language === "ur" ? "Urdu (write all website text in Urdu script, اردو)" : "English",
     siteJson: JSON.stringify(compactSite(req.site)),
-    selection: req.selectedSectionId ? JSON.stringify({ sectionId: req.selectedSectionId }) : "none",
+    selection: describeSelection(req.site, req.selection),
     lastEditedSectionId: describeFocus(req.site, req.lastEditedSectionId),
     history: formatHistory(req.history),
   });

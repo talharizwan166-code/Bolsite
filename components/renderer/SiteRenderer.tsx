@@ -16,6 +16,7 @@ import { ContactSection } from "./sections/ContactSection";
 import { FooterSection } from "./sections/FooterSection";
 import { ChangeFlash } from "./ChangeFlash";
 import { SiteLanguageContext, siteText } from "./site-text";
+import { InteractionContext, SectionIdContext, type Interaction } from "./interaction";
 
 type SectionComponent = ComponentType<{ props: never; style: SectionStyle }>;
 
@@ -37,14 +38,30 @@ const SECTION_COMPONENTS: Record<Section["type"], SectionComponent> = {
  * change cross-fades everywhere over 400 ms. Sections slide in when added, flash a glowing outline when edited,
  * and collapse when removed. `animated={false}` renders a still copy (mini previews, export).
  */
-export function SiteRenderer({ site, className, animated = true }: { site: SiteSchema; className?: string; animated?: boolean }) {
+export function SiteRenderer({
+  site,
+  className,
+  animated = true,
+  interaction,
+  sectionChrome,
+}: {
+  site: SiteSchema;
+  className?: string;
+  animated?: boolean;
+  /** Editor only: selection / inline-editing state (click-to-select). */
+  interaction?: Interaction;
+  /** Editor only: extra UI rendered inside a section (e.g. the selection toolbar). */
+  sectionChrome?: (section: Section, index: number, total: number) => React.ReactNode;
+}) {
   const prefersReduced = useReducedMotion();
   const reduceMotion = prefersReduced || !animated;
   const language = site.language ?? "en";
 
   return (
     <SiteLanguageContext value={language}>
+    <InteractionContext value={interaction ?? null}>
     <div
+      data-interactive={interaction ? "" : undefined}
       dir={language === "ur" ? "rtl" : "ltr"}
       lang={language}
       className={cn("site-root @container min-h-full overflow-x-clip antialiased", className)}
@@ -56,8 +73,16 @@ export function SiteRenderer({ site, className, animated = true }: { site: SiteS
       }}
     >
       <AnimatePresence initial={!reduceMotion}>
-        {site.sections.filter((s) => !s.hidden).map((section, index) => (
-          <SectionBlock key={section.id} section={section} index={index} reduceMotion={reduceMotion} flash={animated} />
+        {site.sections.filter((s) => !s.hidden).map((section, index, visible) => (
+          <SectionBlock
+            key={section.id}
+            section={section}
+            index={index}
+            reduceMotion={reduceMotion}
+            flash={animated}
+            selected={interaction?.selection?.sectionId === section.id}
+            chrome={sectionChrome?.(section, index, visible.length)}
+          />
         ))}
       </AnimatePresence>
 
@@ -67,11 +92,26 @@ export function SiteRenderer({ site, className, animated = true }: { site: SiteS
         </div>
       )}
     </div>
+    </InteractionContext>
     </SiteLanguageContext>
   );
 }
 
-function SectionBlock({ section, index, reduceMotion, flash }: { section: Section; index: number; reduceMotion: boolean; flash: boolean }) {
+function SectionBlock({
+  section,
+  index,
+  reduceMotion,
+  flash,
+  selected = false,
+  chrome,
+}: {
+  section: Section;
+  index: number;
+  reduceMotion: boolean;
+  flash: boolean;
+  selected?: boolean;
+  chrome?: React.ReactNode;
+}) {
   const Component = SECTION_COMPONENTS[section.type];
   const isNav = section.type === "navbar";
   // Compared by value: every edit re-validates the site, so object identity changes even for untouched sections.
@@ -82,6 +122,7 @@ function SectionBlock({ section, index, reduceMotion, flash }: { section: Sectio
       id={section.type}
       data-section-id={section.id}
       data-section-type={section.type}
+      data-selected={selected ? "" : undefined}
       layout={reduceMotion ? false : "position"}
       initial={reduceMotion ? false : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
@@ -97,8 +138,11 @@ function SectionBlock({ section, index, reduceMotion, flash }: { section: Sectio
         transition: "background-color 400ms ease",
       }}
     >
-      <Component props={section.props as never} style={section.style} />
+      <SectionIdContext value={section.id}>
+        <Component props={section.props as never} style={section.style} />
+      </SectionIdContext>
       {flash && <ChangeFlash signature={signature} />}
+      {chrome}
     </motion.section>
   );
 }

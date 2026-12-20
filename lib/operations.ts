@@ -133,6 +133,8 @@ export const RenameSiteArgs = z.object({ name: z.string().trim().min(1).max(80) 
 
 export const SetSectionHiddenArgs = z.object({ sectionId: SectionId, hidden: z.boolean() });
 
+export const DuplicateSectionArgs = z.object({ sectionId: SectionId });
+
 /** Switch the site's content language ("ur" = right-to-left with Urdu fonts). Text is not translated. */
 export const SetSiteLanguageArgs = z.object({ language: z.enum(SITE_LANGUAGES) });
 
@@ -154,6 +156,7 @@ export const OPERATION_ARGS = {
   set_section_hidden: SetSectionHiddenArgs,
   move_section_to: MoveSectionToArgs,
   set_site_language: SetSiteLanguageArgs,
+  duplicate_section: DuplicateSectionArgs,
 } as const;
 
 export type OperationName = keyof typeof OPERATION_ARGS;
@@ -175,6 +178,7 @@ export const OperationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_section_hidden"), args: SetSectionHiddenArgs }),
   z.object({ op: z.literal("move_section_to"), args: MoveSectionToArgs }),
   z.object({ op: z.literal("set_site_language"), args: SetSiteLanguageArgs }),
+  z.object({ op: z.literal("duplicate_section"), args: DuplicateSectionArgs }),
 ]);
 
 export type Operation = z.infer<typeof OperationSchema>;
@@ -367,6 +371,15 @@ export function moveSectionTo(site: SiteSchema, args: ArgsOf<"move_section_to">)
   return { ...site, sections };
 }
 
+/** Insert a copy of a section (new id) right after the original. */
+export function duplicateSection(site: SiteSchema, args: ArgsOf<"duplicate_section">): SiteSchema {
+  const index = findIndex(site, "duplicate_section", args.sectionId);
+  const copy = { ...structuredClone(site.sections[index]), id: newSectionId() };
+  const sections = site.sections.slice();
+  sections.splice(index + 1, 0, copy);
+  return { ...site, sections };
+}
+
 export function setSiteLanguage(site: SiteSchema, args: ArgsOf<"set_site_language">): SiteSchema {
   const { language: _old, ...rest } = site;
   void _old;
@@ -388,6 +401,7 @@ const HANDLERS: { [N in OperationName]: (site: SiteSchema, args: ArgsOf<N>) => S
   set_section_hidden: setSectionHidden,
   move_section_to: moveSectionTo,
   set_site_language: setSiteLanguage,
+  duplicate_section: duplicateSection,
 };
 
 /* ------------------------------------------------------------------ */

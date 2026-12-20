@@ -34,11 +34,19 @@ test("an added section slides in and the preview scrolls to it", async ({ page }
 test("edited props flash the section and the new text types in", async ({ page }) => {
   await open(page);
   const hero = preview(page).locator('[data-section-id="sec_hero01"]');
+  // Record whether the typing caret ever appears (the animation is short, so don't race it under load).
+  await page.evaluate(() => {
+    const w = window as unknown as { __sawCaret: boolean };
+    w.__sawCaret = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-section-id="sec_hero01"] .typed-caret')) w.__sawCaret = true;
+    }).observe(document.body, { subtree: true, childList: true });
+  });
   await apply(page, [{ op: "update_section_props", args: { sectionId: "sec_hero01", props: { heading: "Fresh Bakes daily" } } }], "heading");
   await expect(hero.locator("[data-change-flash]")).toHaveAttribute("data-flashed", /\d+/);
   // Untouched sections do not flash.
   await expect(preview(page).locator('[data-section-id="sec_menu01"] [data-change-flash]')).not.toHaveAttribute("data-flashed", /./);
-  await expect(hero.locator(".typed-caret")).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __sawCaret: boolean }).__sawCaret)).toBe(true);
   await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Fresh Bakes daily");
   await expect(hero.locator(".typed-caret")).toHaveCount(0);
 });

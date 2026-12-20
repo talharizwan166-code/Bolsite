@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import { create } from "zustand";
 import { focusAfter, HISTORY_LENGTH, type HistoryEntry } from "@/lib/context";
 import { applyOperations as applyOps } from "@/lib/operations";
+import { validSelection, type Selection } from "@/lib/selection";
 import type { AgentAction } from "@/lib/tools";
 import { sampleSite } from "@/lib/sample-site";
 import type { SiteSchema } from "@/types/site";
@@ -48,6 +49,12 @@ type EditorState = {
   recentCommands: HistoryEntry[];
   /** The section the last edit touched; "make it bigger" refers to it when nothing is selected. */
   lastEditedSectionId: string | null;
+  /** What the user clicked in the preview (section, optionally one text field). */
+  selection: Selection | null;
+  /** The text field being edited inline (double-click). */
+  editing: Selection | null;
+  select: (selection: Selection | null) => void;
+  setEditing: (editing: Selection | null) => void;
 
   /**
    * Validate and apply a batch of operations as ONE history step.
@@ -93,6 +100,10 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     pendingCommand: null,
     recentCommands: [],
     lastEditedSectionId: null,
+    selection: null,
+    editing: null,
+    select: (selection) => set({ selection, editing: null }),
+    setEditing: (editing) => set({ editing, ...(editing ? { selection: editing } : {}) }),
     addLog,
     setThinking: (thinking) => set({ thinking }),
     setPendingCommand: (pendingCommand) => set({ pendingCommand }),
@@ -146,6 +157,14 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     resetSite: (site) => set({ site, ...flags([], []), lastEditedSectionId: null, recentCommands: [] }),
   };
+});
+
+// A selection must always point at something that exists (after undo, delete, a new site…).
+useEditorStore.subscribe((state, prev) => {
+  if (state.site === prev.site) return;
+  const selection = validSelection(state.site, state.selection);
+  const editing = validSelection(state.site, state.editing);
+  if (selection !== state.selection || editing !== state.editing) useEditorStore.setState({ selection, editing: editing?.field ? editing : null });
 });
 
 // Dev-only console hook for poking at the store before the agent is wired up:

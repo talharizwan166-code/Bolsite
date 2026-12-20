@@ -229,3 +229,22 @@
 .site-root[dir="rtl"], .site-root[dir="rtl"] * { letter-spacing: 0 !important; }
 .site-root[dir="rtl"] :is(h1, h2, h3) { line-height: 1.75 !important; }
 .site-root[dir="rtl"] :is(p, li, blockquote, a, button, input, textarea) { line-height: 1.9; }
+
+/* ------------------------------------------------------------------ */
+/* Click-to-select in the editor preview (Prompt 6.2)                 */
+/* ------------------------------------------------------------------ */
+.site-root[data-interactive] [data-section-id] { cursor: default; }
+.site-root[data-interactive] [data-section-id]:hover:not([data-selected])::after {
+  content: attr(data-section-type);
+  position: absolute; inset: 0; z-index: 25; pointer-events: none;
+  outline: 1px dashed color-mix(in oklab, #7c3aed 70%, transparent); outline-offset: -1px;
+  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: normal !important; text-transform: capitalize;
+  color: #fff; padding: 4px 6px; background: linear-gradient(#7c3aed, #7c3aed) no-repeat 0 0 / max-content 19px;
+}
+.site-root[data-interactive] [data-section-id][data-selected] { outline: 2px solid #7c3aed; outline-offset: -2px; z-index: 21; }
+.site-root[data-interactive] [data-field] { cursor: text; border-radius: 3px; }
+.site-root[data-interactive] [data-field]:hover { outline: 1px dashed color-mix(in oklab, #7c3aed 65%, transparent); outline-offset: 2px; }
+.site-root[data-interactive] [data-field][data-selected] { outline: 2px solid #7c3aed; outline-offset: 2px; }
+.site-root[data-interactive] [data-field][data-editing] {
+  outline: 2px solid #7c3aed; outline-offset: 2px; background: color-mix(in oklab, #7c3aed 8%, transparent); cursor: text; white-space: pre-wrap;
+}

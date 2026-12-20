@@ -111,6 +111,16 @@ const en = {
   // Phone
   openPanel: "Open the editor panel",
   closePanel: "Close the editor panel",
+  // Selection
+  sectionToolbar: "{section} section actions",
+  moveUp: "Move up",
+  moveDown: "Move down",
+  duplicate: "Duplicate",
+  delete: "Delete",
+  speakToEdit: "Speak to edit",
+  stopAndSend: "Stop and send",
+  selectedHint: "Selected: {target}. Say or type a change for it. Esc to clear.",
+  editedInline: "Edited {target}",
   // Preview
   livePreview: "Live preview",
   sectionsCount: "{n} sections",
@@ -212,6 +222,15 @@ const ur: Record<UIKey, string> = {
   exampleWebsites: "مثالی ویب سائٹس",
   openPanel: "ایڈیٹر پینل کھولیں",
   closePanel: "ایڈیٹر پینل بند کریں",
+  sectionToolbar: "{section} حصے کے اختیارات",
+  moveUp: "اوپر کریں",
+  moveDown: "نیچے کریں",
+  duplicate: "نقل بنائیں",
+  delete: "حذف کریں",
+  speakToEdit: "بول کر بدلیں",
+  stopAndSend: "روکیں اور بھیجیں",
+  selectedHint: "منتخب: {target}۔ اس کے لیے تبدیلی بولیں یا لکھیں۔ ہٹانے کے لیے Esc۔",
+  editedInline: "{target} میں ترمیم",
   livePreview: "براہ راست پیش منظر",
   sectionsCount: "{n} حصے",
 };

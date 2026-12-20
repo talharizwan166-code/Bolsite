@@ -195,3 +195,14 @@ describe("site language (Week 6)", () => {
     expect(next.language).toBe("ur");
   });
 });
+
+describe("duplicate_section (Week 6)", () => {
+  it("inserts a deep copy with a new id right after the original", () => {
+    const next = applyOperation(sampleSite, { op: "duplicate_section", args: { sectionId: "sec_menu01" } });
+    expect(next.sections).toHaveLength(7);
+    expect(next.sections[3].type).toBe("menu");
+    expect(next.sections[3].id).not.toBe("sec_menu01");
+    expect(next.sections[3].props).toEqual(next.sections[2].props);
+    expect(next.sections[3].props).not.toBe(next.sections[2].props);
+  });
+});

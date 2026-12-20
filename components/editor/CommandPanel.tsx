@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Clock3, Loader2, Sparkles } from "lucide-react";
+import { ArrowUp, Clock3, Loader2, MousePointerClick, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { MAX_COMMAND_LENGTH as MAX_LEN, runCommand } from "@/lib/run-command";
@@ -41,6 +41,8 @@ export function CommandPanel() {
   const log = useEditorStore((s) => s.log);
   const { thinking } = useAgent();
   const t = useT();
+  const selection = useEditorStore((s) => s.selection);
+  const selectedType = useEditorStore((s) => s.site.sections.find((x) => x.id === s.selection?.sectionId)?.type);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
@@ -179,6 +181,15 @@ export function CommandPanel() {
 
       {/* Composer */}
       <form onSubmit={submit} className="shrink-0 border-t p-3">
+        {selection && selectedType && (
+          <div className="mb-2 flex items-start gap-2 rounded-lg border border-brand/30 bg-brand/10 px-2.5 py-2 text-[12px]" data-testid="selection-hint">
+            <MousePointerClick className="mt-px size-3.5 shrink-0 text-brand" aria-hidden />
+            <span className="min-w-0 flex-1">{t("selectedHint", { target: selection.field ? `${selectedType} › ${selection.field}` : selectedType })}</span>
+            <button type="button" aria-label="Clear selection" onClick={() => useEditorStore.getState().select(null)} className="text-muted-foreground hover:text-foreground">
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </div>
+        )}
         <div className="group rounded-xl border bg-background/60 transition-colors focus-within:border-brand/60 focus-within:ring-3 focus-within:ring-brand/15">
           <textarea
             ref={inputRef}

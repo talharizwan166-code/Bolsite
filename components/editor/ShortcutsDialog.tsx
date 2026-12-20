@@ -19,6 +19,9 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
     items: [
       { keys: ["Ctrl", "Z"], label: "Undo" },
       { keys: ["Ctrl", "Shift", "Z"], label: "Redo (also Ctrl+Y)" },
+      { keys: ["Click"], label: "Select a section or text in the preview" },
+      { keys: ["Double-click"], label: "Edit a text in place (Enter saves)" },
+      { keys: ["Esc"], label: "Clear the selection" },
     ],
   },
   {

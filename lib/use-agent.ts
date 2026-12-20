@@ -38,7 +38,7 @@ export async function sendCommand(command: string): Promise<AgentOutcome> {
       body: JSON.stringify({
         command: text,
         site: store.site,
-        selectedSectionId: undefined, // click-to-select arrives in Week 6
+        selection: store.selection,
         lastEditedSectionId: store.site.sections.some((s) => s.id === store.lastEditedSectionId) ? store.lastEditedSectionId : null,
         history: store.recentCommands,
       }),

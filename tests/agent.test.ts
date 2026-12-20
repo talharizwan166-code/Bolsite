@@ -152,3 +152,10 @@ describe("site language in the prompt", () => {
     expect(buildSystemPrompt({ command: "x", site: sampleSite, history: [] })).toContain("Site language: English");
   });
 });
+
+describe("selection in the prompt", () => {
+  it("describes the selected field and its current text", () => {
+    const p = buildSystemPrompt({ command: "isko bara karo", site: sampleSite, selection: { sectionId: "sec_hero01", field: "heading" }, history: [] });
+    expect(p).toContain('Selected element: {"sectionId":"sec_hero01","type":"hero","field":"heading","value":"Baked fresh every morning, with love"}');
+  });
+});

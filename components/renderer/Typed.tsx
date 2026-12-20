@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { useFieldState } from "./interaction";
 
 /** Length of the shared start of two strings, so a typewriter only retypes what changed. */
 export function commonPrefix(a: string, b: string): number {
@@ -17,6 +18,7 @@ export function commonPrefix(a: string, b: string): number {
  */
 export function Typed({ text, field }: { text: string; field?: string }) {
   const reduceMotion = useReducedMotion();
+  const { selected, editing, interaction } = useFieldState(field);
   const [shown, setShown] = useState<string | null>(null); // null = full text
   const prev = useRef(text);
 
@@ -43,10 +45,64 @@ export function Typed({ text, field }: { text: string; field?: string }) {
     };
   }, [text, reduceMotion]);
 
+  if (editing && interaction) return <InlineEditor text={text} field={field!} onCommit={interaction.onCommit} onCancel={interaction.onCancel} />;
+
   return (
-    <span data-field={field}>
+    <span data-field={field} data-selected={selected ? "" : undefined}>
       {shown ?? text}
       {shown !== null && <span className="typed-caret" aria-hidden />}
+    </span>
+  );
+}
+
+/**
+ * Inline text editing (double-click in the editor). A fresh contentEditable element that React renders once and
+ * never updates while typing; Enter or blur saves (through an undoable operation), Escape cancels.
+ */
+function InlineEditor({ text, field, onCommit, onCancel }: { text: string; field: string; onCommit: (t: string) => void; onCancel: () => void }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }, []);
+  const finish = (save: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    const value = (ref.current?.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (save && value && value !== text) onCommit(value);
+    else onCancel();
+  };
+  return (
+    <span
+      ref={ref}
+      data-field={field}
+      data-editing=""
+      role="textbox"
+      aria-label="Edit text"
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          finish(false);
+        }
+      }}
+      onBlur={() => finish(true)}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {text}
     </span>
   );
 }
