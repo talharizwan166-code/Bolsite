@@ -16,6 +16,7 @@ import type { DeviceMode } from "@/types/site";
 import { LeftPanel } from "./LeftPanel";
 import { PreviewFrame } from "./PreviewFrame";
 import { ShortcutsDialog, useShortcutsDialog } from "./ShortcutsDialog";
+import { ExportDialog } from "./ExportDialog";
 import { TopBar } from "./TopBar";
 
 /**
@@ -27,6 +28,18 @@ import { TopBar } from "./TopBar";
 export function EditorShell() {
   const [device, setDevice] = useState<DeviceMode>("desktop");
   const [shortcutsOpen, setShortcutsOpen] = useShortcutsDialog();
+  const [exportOpen, setExportOpen] = useState(false);
+  // Ctrl/Cmd+E exports (instead of the browser's search-bar shortcut).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        setExportOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const wide = useMediaQuery("(min-width: 768px)");
   const phone = wide === false;
   const ui = useSettings((s) => s.uiLanguage);
@@ -44,7 +57,7 @@ export function EditorShell() {
       lang={ui}
       className={cn("flex h-dvh flex-col overflow-hidden bg-background text-foreground", ui === "ur" && "font-[family-name:var(--font-site-naskh)]")}
     >
-      <TopBar device={device} onDeviceChange={setDevice} onShowShortcuts={() => setShortcutsOpen(true)} compact={phone} />
+      <TopBar device={device} onDeviceChange={setDevice} onShowShortcuts={() => setShortcutsOpen(true)} onExport={() => setExportOpen(true)} compact={phone} />
       {phone ? (
         <PhoneLayout />
       ) : (
@@ -56,6 +69,7 @@ export function EditorShell() {
         </div>
       )}
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} />
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function TestimonialsSection({ props, style }: { props: PropsOf<"testimon
             style={{ background: "var(--site-bg)", borderRadius: "var(--site-radius-card)" }}
           >
             <div>
-              <div className="mb-4 text-sm tracking-widest" style={{ color: "var(--site-primary)" }} aria-label={words.fiveStars}>
+              <div className="mb-4 text-sm tracking-widest" style={{ color: "var(--site-primary-text)" }} aria-label={words.fiveStars}>
                 ★★★★★
               </div>
               <blockquote className="leading-relaxed">

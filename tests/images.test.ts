@@ -63,3 +63,14 @@ describe("image URL replacement", () => {
     });
   });
 });
+
+describe("picsumSrcSet", () => {
+  it("offers a half-size source for Picsum URLs only", async () => {
+    const { picsumSrcSet } = await import("@/lib/images");
+    expect(picsumSrcSet("https://picsum.photos/id/999/900/700")).toBe(
+      "https://picsum.photos/id/999/450/350 450w, https://picsum.photos/id/999/900/700 900w",
+    );
+    expect(picsumSrcSet("https://picsum.photos/seed/cake/800/600")).toContain("/seed/cake/400/300 400w");
+    expect(picsumSrcSet("https://images.unsplash.com/photo-1")).toBeUndefined();
+  });
+});

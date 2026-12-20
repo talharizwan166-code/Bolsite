@@ -3,6 +3,19 @@
  * so every image URL not on a trusted host is replaced with a Picsum seed URL built from its alt text.
  */
 
+/**
+ * Responsive sources for Picsum URLs (`…/W/H` at the end): a half-size and the original, so phones download
+ * a quarter of the pixels. Other URLs get no srcset.
+ */
+export function picsumSrcSet(url: string): string | undefined {
+  const m = url.match(/^(https:\/\/picsum\.photos\/(?:id\/\d+|seed\/[^/]+))\/(\d+)\/(\d+)$/);
+  if (!m) return undefined;
+  const [, base, w, h] = m;
+  const W = Number(w);
+  const H = Number(h);
+  return `${base}/${Math.round(W / 2)}/${Math.round(H / 2)} ${Math.round(W / 2)}w, ${url} ${W}w`;
+}
+
 export const ALLOWED_IMAGE_HOSTS = ["picsum.photos", "images.unsplash.com"];
 
 /** Keys that hold image URLs in SiteSchema: hero/about `imageUrl`, gallery `images[].url`. Links use `href`. */

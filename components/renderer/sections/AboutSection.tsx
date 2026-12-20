@@ -16,7 +16,7 @@ export function AboutSection({ props, style }: { props: PropsOf<"about">; style:
         </div>
       )}
       <div className={cn(ALIGN_TEXT[style.align], !hasImage && "mx-auto max-w-3xl")}>
-        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
+        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary-text)" }}>
           {t.aboutUs}
         </p>
         <h2 className="mb-5 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">

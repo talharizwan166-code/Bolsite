@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { SectionStyle } from "@/types/site";
 import { ALIGN_TEXT } from "@/lib/theme";
+import { picsumSrcSet } from "@/lib/images";
 
 /** Shared max-width wrapper so every section lines up on the same grid. */
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
@@ -21,7 +22,7 @@ export function SectionTitle({
   return (
     <div className={cn("mb-10 @3xl:mb-14", ALIGN_TEXT[align])}>
       {eyebrow && (
-        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
+        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary-text)" }}>
           {eyebrow}
         </p>
       )}
@@ -52,7 +53,7 @@ export function SiteButton({
       style={{
         borderRadius: "var(--site-radius)",
         background: solid ? "var(--site-primary)" : "transparent",
-        color: solid ? "var(--site-primary-fg)" : "var(--site-primary)",
+        color: solid ? "var(--site-primary-fg)" : "var(--site-primary-text)",
         border: "1.5px solid var(--site-primary)",
         boxShadow: solid ? "0 8px 24px -10px var(--site-primary)" : undefined,
       }}
@@ -62,12 +63,30 @@ export function SiteButton({
   );
 }
 
-export function SiteImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
+/** `priority` for the above-the-fold image (hero): loads eagerly and first, for a fast Largest Contentful Paint. */
+export function SiteImage({
+  src,
+  alt,
+  className,
+  priority = false,
+  sizes = "(max-width: 768px) 100vw, 50vw",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  priority?: boolean;
+  sizes?: string;
+}) {
+  const srcSet = picsumSrcSet(src);
   return (
     <img
       src={src}
+      srcSet={srcSet}
+      sizes={srcSet ? sizes : undefined}
       alt={alt}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
+      decoding="async"
       className={cn("h-full w-full object-cover", className)}
       style={{ borderRadius: "var(--site-radius-card)" }}
     />

@@ -20,6 +20,25 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function toHex([r, g, b]: number[]): string {
+  return `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+/**
+ * The colour `fg`, darkened (on light backgrounds) or lightened (on dark ones) just enough to reach `min`
+ * contrast against `bg`. Used for theme colours shown as small text, so brand colours stay readable (WCAG AA).
+ */
+export function ensureContrast(fg: string, bg: string, min = 4.5): string {
+  if (contrastRatio(fg, bg) >= min) return fg;
+  const target = luminance(bg) > 0.18 ? [0, 0, 0] : [255, 255, 255];
+  const from = hexToRgb(fg);
+  for (let t = 0.05; t <= 1; t += 0.05) {
+    const mixed = toHex(from.map((v, i) => v + (target[i] - v) * t));
+    if (contrastRatio(mixed, bg) >= min) return mixed;
+  }
+  return toHex(target);
+}
+
 /** Pick black-ish or white text, whichever reads better on the given background. */
 export function readableOn(bg: string): string {
   return contrastRatio(bg, "#ffffff") >= contrastRatio(bg, "#111111") ? "#ffffff" : "#111111";

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { RadiusKey, SectionStyle, SiteLanguage, Theme } from "@/types/site";
 import { FONT_STACK, URDU_BODY_STACK, URDU_HEADING_STACK } from "@/lib/fonts";
-import { readableOn } from "@/lib/color";
+import { ensureContrast, readableOn } from "@/lib/color";
 
 const RADIUS_PX: Record<RadiusKey, string> = {
   none: "0px",
@@ -21,6 +21,8 @@ export function themeToCssVars(theme: Theme, language: SiteLanguage = "en"): CSS
   return {
     "--site-primary": theme.primary,
     "--site-primary-fg": readableOn(theme.primary),
+    // Primary used as small TEXT (eyebrows, prices): adjusted to stay above 4.5:1 even on the tinted price chips.
+    "--site-primary-text": ensureContrast(theme.primary, theme.background, 5.5),
     "--site-secondary": theme.secondary,
     "--site-bg": theme.background,
     "--site-text": theme.text,

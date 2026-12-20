@@ -44,7 +44,7 @@ export function HeroSection({ props, style }: { props: PropsOf<"hero">; style: S
             style={{ background: "var(--site-secondary)", borderRadius: "var(--site-radius-card)" }}
           />
           <div className={cn("relative overflow-hidden shadow-2xl", split ? "aspect-[4/3.4]" : "aspect-[16/8]")} style={{ borderRadius: "var(--site-radius-card)" }}>
-            <SiteImage src={props.imageUrl!} alt={props.heading} />
+            <SiteImage src={props.imageUrl!} alt={props.heading} priority />
           </div>
         </div>
       )}

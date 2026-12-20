@@ -182,11 +182,12 @@
 /* Registered theme variables can be interpolated, so a theme change cross-fades every colour that uses them. */
 @property --site-primary { syntax: "<color>"; inherits: true; initial-value: #000000; }
 @property --site-primary-fg { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --site-primary-text { syntax: "<color>"; inherits: true; initial-value: #000000; }
 @property --site-secondary { syntax: "<color>"; inherits: true; initial-value: #eeeeee; }
 @property --site-bg { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
 @property --site-text { syntax: "<color>"; inherits: true; initial-value: #111111; }
 .site-root {
-  transition: --site-primary 400ms ease, --site-primary-fg 400ms ease, --site-secondary 400ms ease, --site-bg 400ms ease,
+  transition: --site-primary 400ms ease, --site-primary-fg 400ms ease, --site-primary-text 400ms ease, --site-secondary 400ms ease, --site-bg 400ms ease,
     --site-text 400ms ease;
 }
 

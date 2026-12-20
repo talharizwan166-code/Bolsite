@@ -24,7 +24,7 @@ export function ContactSection({ props, style }: { props: PropsOf<"contact">; st
   return (
     <Container className={cn("grid gap-10 @3xl:gap-14", props.showForm && "@3xl:grid-cols-[1fr_1.2fr]")}>
       <div className={ALIGN_TEXT[style.align]}>
-        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
+        <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary-text)" }}>
           {t.contact}
         </p>
         <h2 className="mb-8 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">
@@ -35,7 +35,7 @@ export function ContactSection({ props, style }: { props: PropsOf<"contact">; st
             <li key={label} className="flex items-start gap-4">
               <span
                 className="grid size-10 shrink-0 place-items-center"
-                style={{ background: "color-mix(in oklab, var(--site-primary) 12%, transparent)", color: "var(--site-primary)", borderRadius: "9999px" }}
+                style={{ background: "color-mix(in oklab, var(--site-primary) 12%, transparent)", color: "var(--site-primary-text)", borderRadius: "9999px" }}
               >
                 <Icon className="size-4" aria-hidden />
               </span>
@@ -59,12 +59,20 @@ export function ContactSection({ props, style }: { props: PropsOf<"contact">; st
       </div>
 
       {props.showForm && (
-        <form className="grid gap-4 p-6 @3xl:p-8" style={tint} onSubmit={(e) => e.preventDefault()}>
+        <form
+          className="grid gap-4 p-6 @3xl:p-8"
+          style={tint}
+          // The editor stops submission (onSubmit); an exported page has no JavaScript, so it opens the visitor's mail app.
+          action={`mailto:${props.email ?? ""}`}
+          method="post"
+          encType="text/plain"
+          onSubmit={(e) => e.preventDefault()}
+        >
           <div className="grid gap-4 @xl:grid-cols-2">
-            <input aria-label={t.yourName} placeholder={t.yourName} className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
-            <input aria-label={t.email} type="email" placeholder={t.email} className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
+            <input name="name" aria-label={t.yourName} placeholder={t.yourName} className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
+            <input name="email" aria-label={t.email} type="email" placeholder={t.email} className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
           </div>
-          <textarea aria-label={t.message} placeholder={t.message} rows={5} className="resize-none px-4 py-3 text-sm outline-none" style={fieldStyle} />
+          <textarea name="message" aria-label={t.message} placeholder={t.message} rows={5} className="resize-none px-4 py-3 text-sm outline-none" style={fieldStyle} />
           <SiteButton type="submit" className="justify-self-start">
             {t.send}
           </SiteButton>

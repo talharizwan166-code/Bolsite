@@ -33,11 +33,12 @@ type Props = {
   device: DeviceMode;
   onDeviceChange: (d: DeviceMode) => void;
   onShowShortcuts: () => void;
+  onExport: () => void;
   /** Phones: no device toggle (the preview is already full screen) and fewer buttons. */
   compact?: boolean;
 };
 
-export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = false }: Props) {
+export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, compact = false }: Props) {
   const canUndo = useEditorStore((s) => s.canUndo);
   const canRedo = useEditorStore((s) => s.canRedo);
   const undo = useEditorStore((s) => s.undo);
@@ -114,12 +115,10 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = fals
           </Hint>
         )}
         <Separator orientation="vertical" className="mx-1 hidden h-5! sm:block" />
-        <Hint label={t("exportSoon")}>
-          <span className="hidden sm:inline-flex">
-            <Button variant="outline" size="sm" disabled>
-              <Download /> {t("export")}
-            </Button>
-          </span>
+        <Hint label={`${t("exportHint")} (Ctrl+E)`}>
+          <Button variant="outline" size="sm" onClick={onExport} aria-label={t("export")}>
+            <Download /> <span className={cn(compact && "sr-only")}>{t("export")}</span>
+          </Button>
         </Hint>
         <Hint label={t("publishHint")}>
           <span className="inline-flex">

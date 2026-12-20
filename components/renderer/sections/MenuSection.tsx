@@ -30,7 +30,7 @@ export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: S
             <span
               className="shrink-0 px-3 py-1 text-sm font-bold whitespace-nowrap"
               style={{
-                color: "var(--site-primary)",
+                color: "var(--site-primary-text)",
                 background: "color-mix(in oklab, var(--site-primary) 10%, transparent)",
                 borderRadius: "var(--site-radius)",
               }}

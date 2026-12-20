@@ -28,6 +28,7 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
     title: "Editor",
     items: [
       { keys: ["?"], label: "Show this list" },
+      { keys: ["Ctrl", "E"], label: "Export the site as HTML" },
     ],
   },
 ];
