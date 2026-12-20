@@ -1,10 +1,10 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Clock3, Command, Loader2, Mic, Sparkles } from "lucide-react";
+import { ArrowUp, Clock3, Command, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { MicButton } from "@/components/voice/MicButton";
 import { useEditorStore, type LogEntry } from "@/lib/store";
 import { useAgent } from "@/lib/use-agent";
 import { cn } from "@/lib/utils";
@@ -29,8 +29,9 @@ function formatTime(t: number) {
 }
 
 /**
- * Left panel: command input + log.
- * Commands go to /api/agent (useAgent); the log shows each command with what the agent changed or why it failed.
+ * Left panel: command log, typed command box and push-to-talk mic.
+ * Typed and spoken commands both go to /api/agent through run() (useAgent); the log shows each command
+ * with what the agent changed or why it failed.
  */
 export function CommandPanel() {
   const [value, setValue] = useState("");
@@ -58,14 +59,21 @@ export function CommandPanel() {
     listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [log.length, pending]);
 
-  const submit = async (e?: FormEvent) => {
-    e?.preventDefault();
-    const text = value.trim();
+  /** Send one command (typed or spoken) and show it as pending in the log until the agent answers. */
+  const run = async (command: string) => {
+    const text = command.trim().slice(0, MAX_LEN);
     if (!text || thinking) return;
-    setValue("");
     setPending(text);
     await send(text);
     setPending(null);
+  };
+
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!value.trim() || thinking) return;
+    const text = value;
+    setValue("");
+    await run(text);
     inputRef.current?.focus();
   };
 
@@ -166,17 +174,7 @@ export function CommandPanel() {
             aria-label="Command"
             className="block max-h-40 min-h-[52px] w-full resize-none bg-transparent px-3.5 pt-3 text-sm outline-none placeholder:text-muted-foreground/70"
           />
-          <div className="flex items-center justify-between px-2 pb-2">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Voice input (coming in Week 3)" disabled>
-                    <Mic />
-                  </Button>
-                }
-              />
-              <TooltipContent>Voice input arrives in Week 3</TooltipContent>
-            </Tooltip>
+          <div className="flex items-center justify-end px-2 pb-2">
             <div className="flex items-center gap-2">
               <span className={cn("text-[11px] tabular-nums text-muted-foreground/60", value.length > MAX_LEN * 0.9 && "text-amber-300")}>
                 {value.length > 0 && `${value.length}/${MAX_LEN}`}
@@ -195,9 +193,12 @@ export function CommandPanel() {
         </div>
         <p className="mt-2 px-1 text-[11px] text-muted-foreground/70">
           <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Enter</kbd> to send ·{" "}
-          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">/</kbd> to focus
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">/</kbd> to focus · hold{" "}
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Space</kbd> to talk
         </p>
       </form>
+
+      <MicButton busy={thinking} onTranscript={(text) => void run(text)} />
     </aside>
   );
 }
@@ -211,7 +212,7 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
       </div>
       <h3 className="text-sm font-semibold">Tell BolSite what to change</h3>
       <p className="mt-1.5 max-w-[250px] text-[13px] leading-relaxed text-muted-foreground">
-        Type a command in English, Urdu or Roman Urdu. The AI agent edits the site live. Voice input comes next.
+        Hold the mic (or Space) and speak, or type a command. The AI agent edits the site live.
       </p>
       <div className="mt-6 flex w-full flex-col gap-1.5">
         <p className="mb-1 text-left text-[11px] font-medium tracking-wide text-muted-foreground/70 uppercase">Try</p>
