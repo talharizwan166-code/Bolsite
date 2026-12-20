@@ -9,6 +9,7 @@ import { useSettings } from "@/lib/settings";
 import { useEditorStore } from "@/lib/store";
 import { useHistoryShortcuts } from "@/lib/use-history-shortcuts";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useProjectSync } from "@/lib/use-project-sync";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { DeviceMode } from "@/types/site";
@@ -30,6 +31,7 @@ export function EditorShell() {
   const phone = wide === false;
   const ui = useSettings((s) => s.uiLanguage);
   useHistoryShortcuts();
+  useProjectSync();
   // Load saved preferences after mount (skipHydration keeps SSR and first render identical).
   useEffect(() => {
     void useSettings.persist.rehydrate();
