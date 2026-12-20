@@ -3,6 +3,7 @@ import type { PropsOf, SectionStyle } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { ALIGN_TEXT } from "@/lib/theme";
 import { Container, SiteButton, muted, tint } from "../primitives";
+import { Typed } from "../Typed";
 
 const fieldStyle = {
   background: "var(--site-bg)",
@@ -13,10 +14,10 @@ const fieldStyle = {
 
 export function ContactSection({ props, style }: { props: PropsOf<"contact">; style: SectionStyle }) {
   const details = [
-    props.email && { icon: Mail, label: "Email", value: props.email, href: `mailto:${props.email}` },
-    props.phone && { icon: Phone, label: "Phone", value: props.phone, href: `tel:${props.phone.replace(/\s/g, "")}` },
-    props.address && { icon: MapPin, label: "Address", value: props.address },
-  ].filter(Boolean) as { icon: typeof Mail; label: string; value: string; href?: string }[];
+    props.email && { icon: Mail, label: "Email", field: "email", value: props.email, href: `mailto:${props.email}` },
+    props.phone && { icon: Phone, label: "Phone", field: "phone", value: props.phone, href: `tel:${props.phone.replace(/\s/g, "")}` },
+    props.address && { icon: MapPin, label: "Address", field: "address", value: props.address },
+  ].filter(Boolean) as { icon: typeof Mail; label: string; field: string; value: string; href?: string }[];
 
   return (
     <Container className={cn("grid gap-10 @3xl:gap-14", props.showForm && "@3xl:grid-cols-[1fr_1.2fr]")}>
@@ -24,9 +25,11 @@ export function ContactSection({ props, style }: { props: PropsOf<"contact">; st
         <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
           Contact
         </p>
-        <h2 className="mb-8 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">{props.title}</h2>
+        <h2 className="mb-8 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">
+          <Typed text={props.title} field="title" />
+        </h2>
         <ul className="flex flex-col gap-5 text-left">
-          {details.map(({ icon: Icon, label, value, href }) => (
+          {details.map(({ icon: Icon, label, field, value, href }) => (
             <li key={label} className="flex items-start gap-4">
               <span
                 className="grid size-10 shrink-0 place-items-center"
@@ -40,10 +43,12 @@ export function ContactSection({ props, style }: { props: PropsOf<"contact">; st
                 </p>
                 {href ? (
                   <a href={href} className="font-medium hover:underline">
-                    {value}
+                    <Typed text={value} field={field} />
                   </a>
                 ) : (
-                  <p className="font-medium">{value}</p>
+                  <p className="font-medium">
+                    <Typed text={value} field={field} />
+                  </p>
                 )}
               </div>
             </li>

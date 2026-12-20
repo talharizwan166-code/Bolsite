@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import type { ComponentType } from "react";
+import { useMemo, type ComponentType } from "react";
 import type { Section, SectionStyle, SiteSchema } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { PADDING_CLASS, themeToCssVars } from "@/lib/theme";
@@ -14,6 +14,7 @@ import { TestimonialsSection } from "./sections/TestimonialsSection";
 import { AboutSection } from "./sections/AboutSection";
 import { ContactSection } from "./sections/ContactSection";
 import { FooterSection } from "./sections/FooterSection";
+import { ChangeFlash } from "./ChangeFlash";
 
 type SectionComponent = ComponentType<{ props: never; style: SectionStyle }>;
 
@@ -30,50 +31,29 @@ const SECTION_COMPONENTS: Record<Section["type"], SectionComponent> = {
   footer: FooterSection as SectionComponent,
 };
 
-export function SiteRenderer({ site, className }: { site: SiteSchema; className?: string }) {
-  const reduceMotion = useReducedMotion();
+/**
+ * Renders a SiteSchema. Theme colours are CSS variables registered with @property (globals.css), so a theme
+ * change cross-fades everywhere over 400 ms. Sections slide in when added, flash a glowing outline when edited,
+ * and collapse when removed. `animated={false}` renders a still copy (mini previews, export).
+ */
+export function SiteRenderer({ site, className, animated = true }: { site: SiteSchema; className?: string; animated?: boolean }) {
+  const prefersReduced = useReducedMotion();
+  const reduceMotion = prefersReduced || !animated;
 
   return (
     <div
-      className={cn("@container min-h-full overflow-x-clip antialiased", className)}
+      className={cn("site-root @container min-h-full overflow-x-clip antialiased", className)}
       style={{
         ...themeToCssVars(site.theme),
         background: "var(--site-bg)",
         color: "var(--site-text)",
         fontFamily: "var(--site-font)",
-        transition: "background-color 400ms ease, color 400ms ease",
       }}
     >
-      <AnimatePresence initial={!reduceMotion} mode="popLayout">
-        {site.sections.map((section, index) => {
-          const Component = SECTION_COMPONENTS[section.type];
-          const isNav = section.type === "navbar";
-          return (
-            <motion.section
-              key={section.id}
-              id={section.type}
-              data-section-id={section.id}
-              data-section-type={section.type}
-              layout={reduceMotion ? false : "position"}
-              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, transition: { duration: 0.2 } }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.4) }}
-              className={cn(
-                "relative",
-                PADDING_CLASS[section.style.padding],
-                isNav && "sticky top-0 z-20 backdrop-blur-md",
-              )}
-              style={{
-                background: section.style.background
-                  ?? (isNav ? "color-mix(in oklab, var(--site-bg) 85%, transparent)" : undefined),
-                transition: "background-color 400ms ease",
-              }}
-            >
-              <Component props={section.props as never} style={section.style} />
-            </motion.section>
-          );
-        })}
+      <AnimatePresence initial={!reduceMotion}>
+        {site.sections.map((section, index) => (
+          <SectionBlock key={section.id} section={section} index={index} reduceMotion={reduceMotion} flash={animated} />
+        ))}
       </AnimatePresence>
 
       {site.sections.length === 0 && (
@@ -82,5 +62,37 @@ export function SiteRenderer({ site, className }: { site: SiteSchema; className?
         </div>
       )}
     </div>
+  );
+}
+
+function SectionBlock({ section, index, reduceMotion, flash }: { section: Section; index: number; reduceMotion: boolean; flash: boolean }) {
+  const Component = SECTION_COMPONENTS[section.type];
+  const isNav = section.type === "navbar";
+  // Compared by value: every edit re-validates the site, so object identity changes even for untouched sections.
+  const signature = useMemo(() => JSON.stringify([section.props, section.style]), [section.props, section.style]);
+
+  return (
+    <motion.section
+      id={section.type}
+      data-section-id={section.id}
+      data-section-type={section.type}
+      layout={reduceMotion ? false : "position"}
+      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={
+        reduceMotion
+          ? { opacity: 0, transition: { duration: 0.15 } }
+          : { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, overflow: "hidden", transition: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }
+      }
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.4) }}
+      className={cn("relative", PADDING_CLASS[section.style.padding], isNav && "sticky top-0 z-20 backdrop-blur-md")}
+      style={{
+        background: section.style.background ?? (isNav ? "color-mix(in oklab, var(--site-bg) 85%, transparent)" : undefined),
+        transition: "background-color 400ms ease",
+      }}
+    >
+      <Component props={section.props as never} style={section.style} />
+      {flash && <ChangeFlash signature={signature} />}
+    </motion.section>
   );
 }

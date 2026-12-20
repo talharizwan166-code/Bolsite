@@ -2,6 +2,7 @@ import type { PropsOf, SectionStyle } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { ALIGN_TEXT } from "@/lib/theme";
 import { Container, SiteImage, muted } from "../primitives";
+import { Typed } from "../Typed";
 
 export function AboutSection({ props, style }: { props: PropsOf<"about">; style: SectionStyle }) {
   const hasImage = Boolean(props.imageUrl);
@@ -16,9 +17,11 @@ export function AboutSection({ props, style }: { props: PropsOf<"about">; style:
         <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
           About us
         </p>
-        <h2 className="mb-5 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">{props.title}</h2>
+        <h2 className="mb-5 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">
+          <Typed text={props.title} field="title" />
+        </h2>
         <p className="text-lg leading-relaxed whitespace-pre-line text-pretty" style={muted}>
-          {props.text}
+          <Typed text={props.text} field="text" />
         </p>
       </div>
     </Container>

@@ -1,6 +1,7 @@
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { Container, muted } from "../primitives";
+import { Typed } from "../Typed";
 
 const ALIGN: Record<SectionStyle["align"], string> = {
   left: "items-start text-left",
@@ -18,12 +19,14 @@ export function FooterSection({ props, style }: { props: PropsOf<"footer">; styl
         )}
         style={{ borderColor: "color-mix(in oklab, var(--site-text) 12%, transparent)" }}
       >
-        <p style={muted}>{props.text}</p>
+        <p style={muted}>
+          <Typed text={props.text} field="text" />
+        </p>
         {props.links.length > 0 && (
           <nav className="flex flex-wrap gap-5 font-medium">
             {props.links.map((l, i) => (
               <a key={i} href={l.href} className="opacity-75 transition-opacity hover:opacity-100">
-                {l.label}
+                <Typed text={l.label} field={`links.${i}.label`} />
               </a>
             ))}
           </nav>

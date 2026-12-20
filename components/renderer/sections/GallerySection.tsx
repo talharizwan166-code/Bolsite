@@ -1,11 +1,14 @@
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { Container, SectionTitle, SiteImage } from "../primitives";
+import { Typed } from "../Typed";
 
 export function GallerySection({ props, style }: { props: PropsOf<"gallery">; style: SectionStyle }) {
   return (
     <Container>
-      <SectionTitle align={style.align}>{props.title}</SectionTitle>
+      <SectionTitle align={style.align}>
+        <Typed text={props.title} field="title" />
+      </SectionTitle>
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-4">
         {props.images.map((img, i) => (
           <figure

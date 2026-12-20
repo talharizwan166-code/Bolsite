@@ -170,3 +170,49 @@
 @media (prefers-reduced-motion: reduce) {
   .agent-shimmer { animation: none; background: color-mix(in oklab, var(--brand) 8%, transparent); }
 }
+
+/* ------------------------------------------------------------------ */
+/* Site preview animations (Prompt 4.2)                                */
+/* ------------------------------------------------------------------ */
+
+/* Registered theme variables can be interpolated, so a theme change cross-fades every colour that uses them. */
+@property --site-primary { syntax: "<color>"; inherits: true; initial-value: #000000; }
+@property --site-primary-fg { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --site-secondary { syntax: "<color>"; inherits: true; initial-value: #eeeeee; }
+@property --site-bg { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --site-text { syntax: "<color>"; inherits: true; initial-value: #111111; }
+.site-root {
+  transition: --site-primary 400ms ease, --site-primary-fg 400ms ease, --site-secondary 400ms ease, --site-bg 400ms ease,
+    --site-text 400ms ease;
+}
+
+/* Glowing outline over a section that was just edited (ChangeFlash animates its opacity). */
+.section-flash {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--site-primary) 85%, transparent),
+    inset 0 0 28px 2px color-mix(in oklab, var(--site-primary) 30%, transparent);
+  background: color-mix(in oklab, var(--site-primary) 5%, transparent);
+  will-change: opacity;
+}
+
+/* Blinking caret while edited text types itself in. */
+.typed-caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.04em;
+  vertical-align: -0.08em;
+  background: currentColor;
+  animation: typed-caret 0.6s steps(1) infinite;
+}
+@keyframes typed-caret { 50% { opacity: 0; } }
+
+/* Animated dots after "Thinking". */
+.thinking-dots span { animation: thinking-dot 1.2s infinite ease-in-out; display: inline-block; }
+.thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes thinking-dot { 0%, 60%, 100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .site-root { transition: none; }
+  .typed-caret, .thinking-dots span { animation: none; }
+}

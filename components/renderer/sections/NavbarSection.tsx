@@ -1,6 +1,7 @@
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { Container } from "../primitives";
+import { Typed } from "../Typed";
 
 const LOGO_SIZE: Record<PropsOf<"navbar">["logoSize"], string> = {
   sm: "text-base",
@@ -21,13 +22,13 @@ export function NavbarSection({ props, style }: { props: PropsOf<"navbar">; styl
       )}
     >
       <a href="#" className={cn("font-extrabold tracking-tight", LOGO_SIZE[props.logoSize])}>
-        <span style={{ color: "var(--site-primary)" }}>●</span> {props.logoText}
+        <span style={{ color: "var(--site-primary)" }}>●</span> <Typed text={props.logoText} field="logoText" />
       </a>
       {props.links.length > 0 && (
         <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
           {props.links.map((l, i) => (
             <a key={i} href={l.href} className="opacity-75 transition-opacity hover:opacity-100">
-              {l.label}
+              <Typed text={l.label} field={`links.${i}.label`} />
             </a>
           ))}
         </nav>

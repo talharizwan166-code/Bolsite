@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { Lock, RotateCw } from "lucide-react";
 import { SiteRenderer } from "@/components/renderer/SiteRenderer";
 import { FONT_LABEL } from "@/lib/fonts";
@@ -18,6 +19,7 @@ export function PreviewFrame({ device }: { device: DeviceMode }) {
   const site = useEditorStore((s) => s.site);
   const thinking = useEditorStore((s) => s.thinking);
   const mobile = device === "mobile";
+  const scrollRef = useAutoScrollToNewSection(site.sections.map((s) => s.id).join(","));
 
   return (
     <div className="canvas-grid flex min-h-0 flex-1 flex-col items-center overflow-hidden p-3 sm:p-6">
@@ -26,7 +28,7 @@ export function PreviewFrame({ device }: { device: DeviceMode }) {
         animate={{ maxWidth: WIDTH[device] }}
         transition={{ type: "spring", stiffness: 260, damping: 32 }}
         className={cn(
-          "flex min-h-0 w-full flex-1 flex-col overflow-hidden border border-white/10 bg-background shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.03)]",
+          "flex min-h-0 w-full flex-1 flex-col overflow-hidden border border-black/10 bg-background shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] dark:border-white/10 dark:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.03)]",
           mobile ? "rounded-[28px]" : "rounded-xl",
         )}
       >
@@ -46,7 +48,7 @@ export function PreviewFrame({ device }: { device: DeviceMode }) {
 
         {/* Live site (+ shimmer while the agent is thinking, pinned over the visible area) */}
         <div className="relative flex min-h-0 flex-1 flex-col" aria-busy={thinking}>
-          <div className="thin-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
+          <div ref={scrollRef} data-testid="preview-scroll" className="thin-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
             <SiteRenderer site={site} />
           </div>
           <AnimatePresence>
@@ -80,4 +82,41 @@ export function PreviewFrame({ device }: { device: DeviceMode }) {
       </div>
     </div>
   );
+}
+
+/**
+ * When sections are added, scroll the preview to the first new one (below the sticky navbar).
+ * A brand-new site (every id new) scrolls back to the top instead. Nothing happens on first render.
+ */
+function useAutoScrollToNewSection(idList: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const previous = useRef<string[] | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const ids = idList ? idList.split(",") : [];
+    const before = previous.current;
+    previous.current = ids;
+    const el = ref.current;
+    if (!before || !el) return;
+    const added = ids.filter((id) => !before.includes(id));
+    if (!added.length) return;
+    const behavior: ScrollBehavior = reduceMotion ? "auto" : "smooth";
+    if (added.length === ids.length) {
+      el.scrollTo({ top: 0, behavior });
+      return;
+    }
+    // Wait a frame so the new section is mounted and measurable.
+    const raf = requestAnimationFrame(() => {
+      const target = el.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(added[0])}"]`);
+      if (!target) return;
+      const nav = el.querySelector<HTMLElement>('[data-section-type="navbar"]');
+      const navHeight = nav && nav !== target ? nav.getBoundingClientRect().height : 0;
+      const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - navHeight - 8;
+      el.scrollTo({ top: Math.max(0, top), behavior });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [idList, reduceMotion]);
+
+  return ref;
 }

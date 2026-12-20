@@ -1,11 +1,12 @@
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { Container, SectionTitle, muted } from "../primitives";
+import { Typed } from "../Typed";
 
 export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: SectionStyle }) {
   return (
     <Container>
       <SectionTitle align={style.align} eyebrow="Menu">
-        {props.title}
+        <Typed text={props.title} field="title" />
       </SectionTitle>
       <ul className="grid gap-x-12 gap-y-2 @3xl:grid-cols-2">
         {props.items.map((item, i) => (
@@ -15,10 +16,12 @@ export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: S
             style={{ borderColor: "color-mix(in oklab, var(--site-text) 15%, transparent)" }}
           >
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">{item.name}</h3>
+              <h3 className="font-semibold">
+                <Typed text={item.name} field={`items.${i}.name`} />
+              </h3>
               {item.description && (
                 <p className="mt-1 text-sm leading-relaxed" style={muted}>
-                  {item.description}
+                  <Typed text={item.description} field={`items.${i}.description`} />
                 </p>
               )}
             </div>
@@ -30,7 +33,7 @@ export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: S
                 borderRadius: "var(--site-radius)",
               }}
             >
-              {item.price}
+              <Typed text={item.price} field={`items.${i}.price`} />
             </span>
           </li>
         ))}
