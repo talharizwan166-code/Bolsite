@@ -128,6 +128,13 @@ export const RemoveListItemArgs = z.object({ sectionId: SectionId, listKey: z.st
 
 export const SetThemeArgs = ThemeSchema.partial().strict();
 
+export const RenameSiteArgs = z.object({ name: z.string().trim().min(1).max(80) });
+
+export const SetSectionHiddenArgs = z.object({ sectionId: SectionId, hidden: z.boolean() });
+
+/** Move a section to a 0-based position (drag and drop). */
+export const MoveSectionToArgs = z.object({ sectionId: SectionId, index: ListIndex });
+
 export const OPERATION_ARGS = {
   create_site: CreateSiteArgs,
   add_section: AddSectionArgs,
@@ -139,6 +146,9 @@ export const OPERATION_ARGS = {
   add_list_item: AddListItemArgs,
   remove_list_item: RemoveListItemArgs,
   set_theme: SetThemeArgs,
+  rename_site: RenameSiteArgs,
+  set_section_hidden: SetSectionHiddenArgs,
+  move_section_to: MoveSectionToArgs,
 } as const;
 
 export type OperationName = keyof typeof OPERATION_ARGS;
@@ -156,6 +166,9 @@ export const OperationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("add_list_item"), args: AddListItemArgs }),
   z.object({ op: z.literal("remove_list_item"), args: RemoveListItemArgs }),
   z.object({ op: z.literal("set_theme"), args: SetThemeArgs }),
+  z.object({ op: z.literal("rename_site"), args: RenameSiteArgs }),
+  z.object({ op: z.literal("set_section_hidden"), args: SetSectionHiddenArgs }),
+  z.object({ op: z.literal("move_section_to"), args: MoveSectionToArgs }),
 ]);
 
 export type Operation = z.infer<typeof OperationSchema>;
@@ -323,6 +336,29 @@ export function setTheme(site: SiteSchema, args: ArgsOf<"set_theme">): SiteSchem
   return { ...site, theme: { ...site.theme, ...args } };
 }
 
+export function renameSite(site: SiteSchema, args: ArgsOf<"rename_site">): SiteSchema {
+  return { ...site, name: args.name };
+}
+
+export function setSectionHidden(site: SiteSchema, args: ArgsOf<"set_section_hidden">): SiteSchema {
+  const index = findIndex(site, "set_section_hidden", args.sectionId);
+  const section = { ...site.sections[index] };
+  if (args.hidden) section.hidden = true;
+  else delete section.hidden;
+  return replaceSection(site, index, section);
+}
+
+export function moveSectionTo(site: SiteSchema, args: ArgsOf<"move_section_to">): SiteSchema {
+  const from = findIndex(site, "move_section_to", args.sectionId);
+  if (args.index >= site.sections.length) {
+    throw new OperationError("move_section_to", `Index ${args.index} is out of range: the site has ${site.sections.length} section(s) (0-based)`);
+  }
+  const sections = site.sections.slice();
+  const [moved] = sections.splice(from, 1);
+  sections.splice(args.index, 0, moved);
+  return { ...site, sections };
+}
+
 const HANDLERS: { [N in OperationName]: (site: SiteSchema, args: ArgsOf<N>) => SiteSchema } = {
   create_site: createSite,
   add_section: addSection,
@@ -334,6 +370,9 @@ const HANDLERS: { [N in OperationName]: (site: SiteSchema, args: ArgsOf<N>) => S
   add_list_item: addListItem,
   remove_list_item: removeListItem,
   set_theme: setTheme,
+  rename_site: renameSite,
+  set_section_hidden: setSectionHidden,
+  move_section_to: moveSectionTo,
 };
 
 /* ------------------------------------------------------------------ */

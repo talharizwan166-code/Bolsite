@@ -122,7 +122,8 @@ export const SECTION_PROPS = {
 
 export const SECTION_TYPES = Object.keys(SECTION_PROPS) as (keyof typeof SECTION_PROPS)[];
 
-const base = { id: z.string().min(4).max(32), style: SectionStyleSchema };
+/** `hidden` sections stay in the document (and history) but are not rendered or exported. */
+const base = { id: z.string().min(4).max(32), style: SectionStyleSchema, hidden: z.boolean().optional() };
 
 export const SectionSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("navbar"), props: NavbarProps }),

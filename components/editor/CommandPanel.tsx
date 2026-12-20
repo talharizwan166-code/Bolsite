@@ -1,13 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Clock3, Command, Loader2, Sparkles } from "lucide-react";
+import { ArrowUp, Clock3, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { MicButton } from "@/components/voice/MicButton";
-import { VoiceSettings } from "@/components/voice/VoiceSettings";
-import { VoiceStatus } from "@/components/voice/VoiceStatus";
-import { useSettings } from "@/lib/settings";
 import { MAX_COMMAND_LENGTH as MAX_LEN, runCommand } from "@/lib/run-command";
 import { useEditorStore, type LogEntry } from "@/lib/store";
 import { useAgent } from "@/lib/use-agent";
@@ -28,15 +24,13 @@ const EXAMPLES = [
   "Heading ko bara karo",
 ];
 
-
 function formatTime(t: number) {
   return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 /**
- * Left panel: command log, typed command box and push-to-talk mic.
- * Typed and spoken commands both go to /api/agent through run() (useAgent); the log shows each command
- * with what the agent changed or why it failed.
+ * Voice tab: command log (or history timeline) and the typed command box. The mic lives in LeftPanel, below
+ * the tabs, so it works on every tab. Every command goes through runCommand(); the log shows what changed or why it failed.
  */
 export function CommandPanel() {
   const [value, setValue] = useState("");
@@ -44,8 +38,6 @@ export function CommandPanel() {
   const [view, setView] = useState<"log" | "history">("log");
   const steps = useEditorStore((s) => s.past.length + s.future.length);
   const log = useEditorStore((s) => s.log);
-  const voiceEngine = useSettings((s) => s.voiceEngine);
-  const voiceLanguage = useSettings((s) => s.voiceLanguage);
   const { thinking } = useAgent();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
@@ -68,7 +60,7 @@ export function CommandPanel() {
     listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [log.length, pending]);
 
-  const run = (command: string, spoken = false) => runCommand(command, { spoken });
+  const run = (command: string) => runCommand(command);
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -80,31 +72,9 @@ export function CommandPanel() {
   };
 
   return (
-    <aside className="flex min-h-0 flex-1 flex-col border-t bg-sidebar lg:w-[360px] lg:shrink-0 lg:border-t-0 lg:border-r">
-      {/* Header */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b px-4">
-        <h2 className="flex items-center gap-2 text-[13px] font-semibold">
-          <Command className="size-3.5 text-muted-foreground" aria-hidden />
-          Command
-        </h2>
-        <div className="flex items-center gap-1.5">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-            thinking
-              ? "border-brand/30 bg-brand/10 text-brand"
-              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300",
-          )}
-        >
-          {thinking && <Loader2 className="size-2.5 animate-spin" aria-hidden />}
-          {thinking ? "Thinking" : "Agent ready"}
-        </span>
-        <VoiceSettings />
-        </div>
-      </div>
-
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Log / History switch */}
-      <div role="tablist" aria-label="Left panel view" className="flex shrink-0 gap-1 border-b px-3 py-1.5">
+      <div role="tablist" aria-label="Voice view" className="flex shrink-0 gap-1 border-b px-3 py-1.5">
         {(["log", "history"] as const).map((v) => (
           <button
             key={v}
@@ -245,9 +215,7 @@ export function CommandPanel() {
         </p>
       </form>
 
-      <VoiceStatus />
-      <MicButton busy={thinking} engine={voiceEngine} language={voiceLanguage} onTranscript={(text) => void run(text, true)} />
-    </aside>
+    </div>
   );
 }
 

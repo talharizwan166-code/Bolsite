@@ -50,3 +50,23 @@ describe("isTextInput", () => {
     expect(isTextInput(null)).toBe(false);
   });
 });
+
+describe("spaceIsTaken", () => {
+  const el = (tag: string, attrs: Record<string, string> = {}) =>
+    ({
+      tagName: tag,
+      isContentEditable: false,
+      type: attrs.type ?? "",
+      hasAttribute: (n: string) => n in attrs,
+      getAttribute: (n: string) => attrs[n] ?? null,
+    }) as unknown as Element;
+
+  it("leaves Space to text fields, drag handles and toggles, not to plain buttons", async () => {
+    const { spaceIsTaken } = await import("@/lib/voice/speech-utils");
+    expect(spaceIsTaken(el("TEXTAREA"))).toBe(true);
+    expect(spaceIsTaken(el("BUTTON", { "aria-roledescription": "sortable" }))).toBe(true);
+    expect(spaceIsTaken(el("BUTTON", { role: "switch" }))).toBe(true);
+    expect(spaceIsTaken(el("BUTTON"))).toBe(false);
+    expect(spaceIsTaken(null)).toBe(false);
+  });
+});

@@ -77,6 +77,22 @@ export function toSpeechError(raw: string): SpeechError {
   return { code, message: MESSAGES[code] };
 }
 
+/** Roles whose widgets use Space themselves (toggle, pick up, choose). */
+const SPACE_ROLES = new Set(["checkbox", "switch", "slider", "option", "menuitem", "menuitemcheckbox", "menuitemradio", "spinbutton"]);
+
+/**
+ * True when Space belongs to the focused element, so hold-Space-to-talk must not take it: text fields
+ * (Space types a space), drag handles (dnd-kit sets aria-roledescription, Space picks up / drops) and
+ * toggle-like widgets.
+ */
+export function spaceIsTaken(el: Element | null): boolean {
+  if (!el) return false;
+  if (isTextInput(el)) return true;
+  if (el.hasAttribute("aria-roledescription")) return true;
+  const role = el.getAttribute("role");
+  return role !== null && SPACE_ROLES.has(role);
+}
+
 /** True when the focused element takes text input, so Space must type a space rather than start listening. */
 export function isTextInput(el: Element | null): boolean {
   if (!el) return false;

@@ -81,7 +81,7 @@ export function compactSite(site: SiteSchema) {
   return {
     name: site.name,
     theme: site.theme,
-    sections: site.sections.map((s) => ({ id: s.id, type: s.type, style: s.style, props: compactValue(s.props) })),
+    sections: site.sections.map((s) => ({ id: s.id, type: s.type, ...(s.hidden ? { hidden: true } : {}), style: s.style, props: compactValue(s.props) })),
   };
 }
 
@@ -118,6 +118,12 @@ function describeAction(action: AgentAction, site: SiteSchema): string {
       return `Removed ${typeOf(action.args.sectionId)} ${action.args.listKey} #${action.args.index + 1}`;
     case "set_theme":
       return `Changed theme ${Object.keys(action.args).join(", ")}`;
+    case "rename_site":
+      return `Renamed the site to "${action.args.name}"`;
+    case "set_section_hidden":
+      return `${action.args.hidden ? "Hid" : "Showed"} the ${typeOf(action.args.sectionId)} section`;
+    case "move_section_to":
+      return `Moved the ${typeOf(action.args.sectionId)} section to position ${action.args.index + 1}`;
   }
 }
 

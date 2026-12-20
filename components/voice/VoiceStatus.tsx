@@ -52,11 +52,11 @@ export function VoiceStatus() {
       })}
       <ChevronRight className="size-3 opacity-40" aria-hidden />
       {stage === "error" ? (
-        <span className="inline-flex items-center gap-1 text-red-300" title={message ?? undefined}>
+        <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-300" title={message ?? undefined}>
           <X className="size-3" aria-hidden /> Failed
         </span>
       ) : (
-        <span className={cn("inline-flex items-center gap-1", stage === "applied" && "font-medium text-emerald-300")}>
+        <span className={cn("inline-flex items-center gap-1", stage === "applied" && "font-medium text-emerald-600 dark:text-emerald-300")}>
           {stage === "applied" && <Check className="size-3" aria-hidden />}
           Applied
           {stage === "applied" && last && <span className="font-normal opacity-70">· {fmt(last.latencyMs)} total</span>}

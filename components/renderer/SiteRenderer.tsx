@@ -51,7 +51,7 @@ export function SiteRenderer({ site, className, animated = true }: { site: SiteS
       }}
     >
       <AnimatePresence initial={!reduceMotion}>
-        {site.sections.map((section, index) => (
+        {site.sections.filter((s) => !s.hidden).map((section, index) => (
           <SectionBlock key={section.id} section={section} index={index} reduceMotion={reduceMotion} flash={animated} />
         ))}
       </AnimatePresence>

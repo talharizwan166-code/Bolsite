@@ -158,3 +158,25 @@ describe("operations", () => {
     ).toThrow(/operation 2 of 2/);
   });
 });
+
+describe("editor operations (Week 5)", () => {
+  it("rename_site changes only the name", () => {
+    const next = applyOperation(sampleSite, { op: "rename_site", args: { name: "Crumbs" } });
+    expect(next.name).toBe("Crumbs");
+    expect(next.sections).toEqual(sampleSite.sections);
+    expect(() => applyOperation(sampleSite, { op: "rename_site", args: { name: "  " } })).toThrow();
+  });
+
+  it("set_section_hidden hides and shows without deleting", () => {
+    const hidden = applyOperation(sampleSite, { op: "set_section_hidden", args: { sectionId: "sec_menu01", hidden: true } });
+    expect(hidden.sections.find((s) => s.id === "sec_menu01")!.hidden).toBe(true);
+    const shown = applyOperation(hidden, { op: "set_section_hidden", args: { sectionId: "sec_menu01", hidden: false } });
+    expect("hidden" in shown.sections.find((s) => s.id === "sec_menu01")!).toBe(false);
+  });
+
+  it("move_section_to moves to an exact index", () => {
+    const next = applyOperation(sampleSite, { op: "move_section_to", args: { sectionId: "sec_footer01", index: 0 } });
+    expect(next.sections.map((s) => s.id).slice(0, 2)).toEqual(["sec_footer01", "sec_nav01"]);
+    expect(() => applyOperation(sampleSite, { op: "move_section_to", args: { sectionId: "sec_nav01", index: 6 } })).toThrow(/out of range/);
+  });
+});

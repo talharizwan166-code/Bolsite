@@ -1,15 +1,31 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
+import { PanelBottomOpen, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MicButton } from "@/components/voice/MicButton";
+import { runCommand } from "@/lib/run-command";
 import { useSettings } from "@/lib/settings";
+import { useEditorStore } from "@/lib/store";
 import { useHistoryShortcuts } from "@/lib/use-history-shortcuts";
+import { useMediaQuery } from "@/lib/use-media-query";
 import type { DeviceMode } from "@/types/site";
-import { CommandPanel } from "./CommandPanel";
+import { LeftPanel } from "./LeftPanel";
 import { PreviewFrame } from "./PreviewFrame";
+import { ShortcutsDialog, useShortcutsDialog } from "./ShortcutsDialog";
 import { TopBar } from "./TopBar";
 
+/**
+ * Editor layout.
+ * - Tablet and up (≥ 768 px): left panel (320 px, 360 px on desktop) + preview.
+ * - Phones: the preview fills the screen; a floating mic button talks, and a second button opens the
+ *   panel (log, sections, theme) as a bottom sheet.
+ */
 export function EditorShell() {
   const [device, setDevice] = useState<DeviceMode>("desktop");
+  const [shortcutsOpen, setShortcutsOpen] = useShortcutsDialog();
+  const wide = useMediaQuery("(min-width: 768px)");
+  const phone = wide === false;
   useHistoryShortcuts();
   // Load saved preferences after mount (skipHydration keeps SSR and first render identical).
   useEffect(() => {
@@ -18,16 +34,74 @@ export function EditorShell() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <TopBar device={device} onDeviceChange={setDevice} />
-      {/* Below lg the command panel docks under the preview; above lg it is a 360px sidebar. */}
-      <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
-        <div className="flex max-h-[45dvh] min-h-0 flex-col lg:max-h-none">
-          <CommandPanel />
+      <TopBar device={device} onDeviceChange={setDevice} onShowShortcuts={() => setShortcutsOpen(true)} compact={phone} />
+      {phone ? (
+        <PhoneLayout />
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          <LeftPanel className="w-[320px] shrink-0 border-r lg:w-[360px]" />
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Site preview">
+            <PreviewFrame device={device} />
+          </main>
         </div>
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Site preview">
-          <PreviewFrame device={device} />
-        </main>
-      </div>
+      )}
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
+  );
+}
+
+function PhoneLayout() {
+  const [sheet, setSheet] = useState(false);
+  const thinking = useEditorStore((s) => s.thinking);
+  const voiceEngine = useSettings((s) => s.voiceEngine);
+  const voiceLanguage = useSettings((s) => s.voiceLanguage);
+
+  return (
+    <>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Site preview">
+        <PreviewFrame device="mobile" fullBleed />
+      </main>
+      <button
+        type="button"
+        onClick={() => setSheet(true)}
+        aria-label="Open the editor panel"
+        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-4 z-40 grid size-12 place-items-center rounded-full border bg-popover text-popover-foreground shadow-lg"
+      >
+        <PanelBottomOpen className="size-5" aria-hidden />
+      </button>
+      <MicButton variant="fab" busy={thinking} engine={voiceEngine} language={voiceLanguage} onTranscript={(t) => void runCommand(t, { spoken: true })} />
+      <AnimatePresence>
+        {sheet && (
+          <>
+            <motion.div
+              key="scrim"
+              className="fixed inset-0 z-40 bg-black/40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSheet(false)}
+            />
+            <motion.div
+              key="sheet"
+              role="dialog"
+              aria-label="Editor panel"
+              className="fixed inset-x-0 bottom-0 z-50 flex h-[75dvh] flex-col overflow-hidden rounded-t-2xl border-t bg-sidebar shadow-2xl"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            >
+              <div className="flex items-center justify-between px-3 pt-2">
+                <span className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/30" aria-hidden />
+                <button type="button" onClick={() => setSheet(false)} aria-label="Close the editor panel" className="absolute top-2 right-2 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+              <LeftPanel showMic={false} className="flex-1" />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

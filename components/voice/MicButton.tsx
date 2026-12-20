@@ -10,7 +10,7 @@ import { transcribe, TranscribeError } from "@/lib/voice/transcribe-client";
 import { useAudioLevel } from "@/lib/voice/useAudioLevel";
 import { useRecorder } from "@/lib/voice/useRecorder";
 import { useSpeechRecognition } from "@/lib/voice/useSpeechRecognition";
-import { isTextInput, toSpeechError, type SpeechError } from "@/lib/voice/speech-utils";
+import { spaceIsTaken, toSpeechError, type SpeechError } from "@/lib/voice/speech-utils";
 import { cn } from "@/lib/utils";
 
 const TAP_MS = 350; // a press shorter than this with no words is a tap: remind the user to hold
@@ -24,6 +24,8 @@ type Props = {
   /** Preferred engine; falls back to the other one if this browser can't do it. */
   engine?: VoiceEngine;
   language?: VoiceLanguage;
+  /** "panel" (default): transcript box, meters and hint. "fab": one floating round button for phones. */
+  variant?: "panel" | "fab";
 };
 
 /**
@@ -31,7 +33,7 @@ type Props = {
  * Browser engine: Web Speech API, live interim text. Whisper engine: record → /api/transcribe → text.
  * Each press is timed through the pipeline store (Listening → Transcribing → Thinking → Applied).
  */
-export function MicButton({ onTranscript, busy = false, engine = "browser", language = "en" }: Props) {
+export function MicButton({ onTranscript, busy = false, engine = "browser", language = "en", variant = "panel" }: Props) {
   const pressedAt = useRef(0);
   const reduceMotion = useReducedMotion();
   const pipeline = usePipeline;
@@ -125,7 +127,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
     else speech.stop();
   }, [whisper, recorder, speech, pipeline]);
 
-  // Hold Space to talk, unless a text field has focus (then Space types a space).
+  // Hold Space to talk, unless the focused element needs Space itself (text field, drag handle, checkbox…).
   // Subscribed once; the latest press/release are read through a ref so a re-render mid-hold can't lose the keyup.
   const actions = useRef({ press, release });
   useEffect(() => {
@@ -134,7 +136,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
   useEffect(() => {
     let holding = false;
     const down = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey || isTextInput(document.activeElement)) return;
+      if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey || spaceIsTaken(document.activeElement)) return;
       e.preventDefault(); // no page scroll, no "click" on a focused button
       if (e.repeat || holding) return;
       holding = true;
@@ -161,7 +163,75 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
     };
   }, []);
 
-  if (mode === null) return <UnsupportedNotice />;
+  if (mode === null) return variant === "fab" ? null : <UnsupportedNotice />;
+
+  const pointerHandlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      press();
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onLostPointerCapture: release,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  };
+
+  if (variant === "fab") {
+    const bubble = listening
+      ? whisper
+        ? "Recording… let go to send"
+        : [speech.finalText, speech.interimText].filter(Boolean).join(" ") || "Listening…"
+      : transcribing
+        ? "Transcribing…"
+        : busy
+          ? "Working on it…"
+          : null;
+    return (
+      <div className="pointer-events-none fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2" data-testid="voice-panel" data-engine={mode}>
+        <AnimatePresence>
+          {bubble && (
+            <motion.p
+              key="bubble"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              className="max-w-[70vw] rounded-2xl border bg-popover px-3.5 py-2 text-[13px] text-popover-foreground shadow-lg"
+              data-testid="voice-transcript"
+              aria-live="polite"
+            >
+              {bubble}
+            </motion.p>
+          )}
+        </AnimatePresence>
+        <div className="pointer-events-auto relative">
+          {listening && !reduceMotion && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-full bg-brand/40"
+              initial={{ scale: 1, opacity: 0.6 }}
+              animate={{ scale: 1.6, opacity: 0 }}
+              transition={{ duration: 1.3, repeat: Infinity, ease: "easeOut" }}
+            />
+          )}
+          {listening && <LevelRing level={level} />}
+          <button
+            type="button"
+            aria-label={listening ? "Listening, release to send" : "Hold to talk"}
+            aria-pressed={listening}
+            disabled={!canStart}
+            {...pointerHandlers}
+            className={cn(
+              "relative grid size-16 touch-none place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_12px_32px_-8px] shadow-brand/70 transition-transform select-none focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none disabled:opacity-60",
+              listening && "scale-110",
+            )}
+          >
+            {transcribing ? <Loader2 className="size-6 animate-spin" aria-hidden /> : <Mic className="size-7" aria-hidden />}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const hint = transcribing
     ? "Transcribing with Whisper…"
@@ -229,15 +299,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
             aria-label={listening ? "Listening, release to send" : "Hold to talk"}
             aria-pressed={listening}
             disabled={!canStart}
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              press();
-            }}
-            onPointerUp={release}
-            onPointerCancel={release}
-            onLostPointerCapture={release}
-            onContextMenu={(e) => e.preventDefault()}
+            {...pointerHandlers}
             className={cn(
               "relative grid size-16 touch-none place-items-center rounded-full border transition-[background-color,box-shadow,transform] duration-150 select-none focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
               listening

@@ -84,7 +84,7 @@ export function VoiceSettings() {
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Language</p>
           <Segmented label="Language" value={voiceLanguage} options={LANGUAGES} onChange={setVoiceLanguage} />
           {voiceLanguage === "auto" && voiceEngine === "browser" && (
-            <p className="text-[11px] text-amber-300/90">The browser engine can’t detect the language, so Auto listens for English. Use Whisper to auto-detect.</p>
+            <p className="text-[11px] text-amber-600 dark:text-amber-300/90">The browser engine can’t detect the language, so Auto listens for English. Use Whisper to auto-detect.</p>
           )}
         </div>
         <div className="flex flex-col gap-1.5 border-t pt-3">

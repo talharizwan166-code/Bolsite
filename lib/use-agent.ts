@@ -49,7 +49,8 @@ export async function sendCommand(command: string): Promise<AgentOutcome> {
       const err = data as AgentErr;
       const message = err.error ?? `Server error (${res.status})`;
       store.addLog(text, "error", message);
-      if (res.status === 429) toast.warning(message);
+      if (res.status === 429) toast.warning(message, { id: "agent-rate" });
+      else toast.error(friendly(res.status, message), { id: "agent-error" });
       return "error";
     }
 
@@ -62,13 +63,21 @@ export async function sendCommand(command: string): Promise<AgentOutcome> {
     }
     const ok = applyActions(text, data);
     if (ok) store.pushCommand({ command: text, result: historyResult({ actions: data.operations }) });
+    else toast.error("That edit didn't fit your site, so nothing changed. Try saying it another way.", { id: "agent-error" });
     return ok ? "applied" : "error";
   } catch {
     store.addLog(text, "error", "Network error: could not reach the server.");
+    toast.error("Can't reach BolSite's server. Check your connection and try again.", { id: "agent-error" });
     return "error";
   } finally {
     useEditorStore.getState().setThinking(false);
   }
+}
+
+/** A user-facing message: server errors are already plain sentences; anything unexpected gets a generic line. */
+function friendly(status: number, message: string): string {
+  if (status >= 500 && !/GROQ_API_KEY|AI|server/i.test(message)) return "Something went wrong on the server. Please try again.";
+  return message.length > 160 ? `${message.slice(0, 157)}…` : message;
 }
 
 /** Apply actions in order: consecutive edits form ONE history step; `undo` steps back through history. */
