@@ -144,3 +144,11 @@ describe("runAgent", () => {
     await expect(runAgent(req)).rejects.toBeInstanceOf(RateLimitError);
   });
 });
+
+describe("site language in the prompt", () => {
+  it("tells the model to write Urdu script for an Urdu site", () => {
+    const p = buildSystemPrompt({ command: "x", site: { ...sampleSite, language: "ur" }, history: [] });
+    expect(p).toContain("Site language: Urdu (write all website text in Urdu script");
+    expect(buildSystemPrompt({ command: "x", site: sampleSite, history: [] })).toContain("Site language: English");
+  });
+});

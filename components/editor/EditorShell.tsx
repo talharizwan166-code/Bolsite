@@ -9,6 +9,8 @@ import { useSettings } from "@/lib/settings";
 import { useEditorStore } from "@/lib/store";
 import { useHistoryShortcuts } from "@/lib/use-history-shortcuts";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { DeviceMode } from "@/types/site";
 import { LeftPanel } from "./LeftPanel";
 import { PreviewFrame } from "./PreviewFrame";
@@ -26,6 +28,7 @@ export function EditorShell() {
   const [shortcutsOpen, setShortcutsOpen] = useShortcutsDialog();
   const wide = useMediaQuery("(min-width: 768px)");
   const phone = wide === false;
+  const ui = useSettings((s) => s.uiLanguage);
   useHistoryShortcuts();
   // Load saved preferences after mount (skipHydration keeps SSR and first render identical).
   useEffect(() => {
@@ -33,7 +36,12 @@ export function EditorShell() {
   }, []);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+    // Urdu UI: the editor mirrors (dir="rtl") and uses Noto Naskh; the site preview keeps its own direction.
+    <div
+      dir={ui === "ur" ? "rtl" : "ltr"}
+      lang={ui}
+      className={cn("flex h-dvh flex-col overflow-hidden bg-background text-foreground", ui === "ur" && "font-[family-name:var(--font-site-naskh)]")}
+    >
       <TopBar device={device} onDeviceChange={setDevice} onShowShortcuts={() => setShortcutsOpen(true)} compact={phone} />
       {phone ? (
         <PhoneLayout />
@@ -55,6 +63,7 @@ function PhoneLayout() {
   const thinking = useEditorStore((s) => s.thinking);
   const voiceEngine = useSettings((s) => s.voiceEngine);
   const voiceLanguage = useSettings((s) => s.voiceLanguage);
+  const t = useT();
 
   return (
     <>
@@ -64,8 +73,8 @@ function PhoneLayout() {
       <button
         type="button"
         onClick={() => setSheet(true)}
-        aria-label="Open the editor panel"
-        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-4 z-40 grid size-12 place-items-center rounded-full border bg-popover text-popover-foreground shadow-lg"
+        aria-label={t("openPanel")}
+        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] start-4 z-40 grid size-12 place-items-center rounded-full border bg-popover text-popover-foreground shadow-lg"
       >
         <PanelBottomOpen className="size-5" aria-hidden />
       </button>
@@ -93,7 +102,7 @@ function PhoneLayout() {
             >
               <div className="flex items-center justify-between px-3 pt-2">
                 <span className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/30" aria-hidden />
-                <button type="button" onClick={() => setSheet(false)} aria-label="Close the editor panel" className="absolute top-2 right-2 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted">
+                <button type="button" onClick={() => setSheet(false)} aria-label={t("closePanel")} className="absolute top-2 end-2 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted">
                   <X className="size-4" aria-hidden />
                 </button>
               </div>

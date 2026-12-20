@@ -14,6 +14,8 @@ export const ALIGN_KEYS = ["left", "center", "right"] as const;
 export const PADDING_KEYS = ["sm", "md", "lg"] as const;
 export const LOGO_SIZES = ["sm", "md", "lg", "xl"] as const;
 export const HEADING_SIZES = ["md", "lg", "xl", "2xl"] as const;
+/** Language the website's CONTENT is written in. Urdu sites render right-to-left with Urdu fonts. */
+export const SITE_LANGUAGES = ["en", "ur"] as const;
 
 export const FontKey = z.enum(FONT_KEYS);
 export const RadiusKey = z.enum(RADIUS_KEYS);
@@ -145,6 +147,8 @@ export const SiteSchema = z
   .object({
     id: z.string().min(4).max(32),
     name: z.string().min(1).max(80),
+    /** Omitted = English. */
+    language: z.enum(SITE_LANGUAGES).optional(),
     theme: ThemeSchema,
     sections: z.array(SectionSchema).max(40),
   })

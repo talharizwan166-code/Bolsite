@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useEditorStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import type { Section, SectionType } from "@/types/site";
 
 export const SECTION_META: Record<SectionType, { label: string; icon: LucideIcon }> = {
@@ -56,6 +57,7 @@ function summary(section: Section): string {
  */
 export function SectionsPanel() {
   const sections = useEditorStore((s) => s.site.sections);
+  const t = useT();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -72,12 +74,12 @@ export function SectionsPanel() {
   };
 
   if (!sections.length) {
-    return <p className="px-4 pt-10 text-center text-[13px] text-muted-foreground">No sections yet. Describe your website to get started.</p>;
+    return <p className="px-4 pt-10 text-center text-[13px] text-muted-foreground">{t("noSections")}</p>;
   }
 
   return (
     <div className="px-3 py-4">
-      <p className="mb-3 px-1 text-[11px] text-muted-foreground">Drag to reorder · eye to hide</p>
+      <p className="mb-3 px-1 text-[11px] text-muted-foreground">{t("sectionsHint")}</p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
         <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           <ul className="flex flex-col gap-1.5" aria-label="Sections">
@@ -108,7 +110,7 @@ function SectionRow({ section }: { section: Section }) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
       data-section-row={section.id}
       className={cn(
-        "group flex items-center gap-2 rounded-lg border bg-card/60 py-1.5 pr-1.5 pl-1 transition-shadow",
+        "group flex items-center gap-2 rounded-lg border bg-card/60 py-1.5 ps-1 pe-1.5 transition-shadow",
         isDragging && "relative z-10 shadow-lg ring-2 ring-brand/40",
         hidden && "opacity-60",
       )}

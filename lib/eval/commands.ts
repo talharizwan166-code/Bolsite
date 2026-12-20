@@ -9,9 +9,9 @@ import type { SiteSchema } from "@/types/site";
  *   context:  `last=<sectionId>` (focus) and/or `site=urdu` (site language), comma separated, or empty
  *   expected: one or more op patterns separated by `;` (all must be found, any order, extra ops allowed).
  *             Whole alternatives are separated by `||`.
- *   pattern:  op(sectionId){key=value, other=value}   (sectionId and {…} are optional)
+ *   pattern:  op(sectionId){key=value, other=value}*N   (sectionId, {…} and *N are optional; *N = at least N matching ops)
  *             keys may be dotted (props.items) and `key#=4` checks an array length.
- *   value:    `*` present · `~text` contains (case-insensitive) · `hue:blue` · `dark` / `light` ·
+ *   value:    `*` present · `~text` contains (case-insensitive) · `hue:blue` · `dark` / `light` · `urdu` (Urdu script) · `null` ·
  *             `darker` / `lighter` than the same theme value of the starting site · otherwise exact (case-insensitive)
  */
 
@@ -27,7 +27,12 @@ export type CommandCase = {
 export function parseCommandsMd(md: string): CommandCase[] {
   const cases: CommandCase[] = [];
   for (const line of md.split(/\r?\n/)) {
-    const cells = line.trim().match(/^\|(.+)\|$/)?.[1].split("|").map((c) => c.trim());
+    // Split on unescaped pipes; "\|" inside a cell (e.g. "a \|\| b") is a literal pipe.
+    const cells = line
+      .trim()
+      .match(/^\|(.+)\|$/)?.[1]
+      .split(/(?<!\\)\|/)
+      .map((c) => c.trim().replaceAll("\\|", "|"));
     if (!cells || cells.length < 5) continue;
     const [id, lang, command, context, expected] = cells;
     if (!/^[A-Za-z]*\d+$/.test(id)) continue; // header / separator rows
@@ -50,10 +55,10 @@ export function parseCommandsMd(md: string): CommandCase[] {
   return cases;
 }
 
-type Pattern = { op: string; sectionId?: string; checks: { path: string; length: boolean; value: string }[] };
+type Pattern = { op: string; sectionId?: string; count: number; checks: { path: string; length: boolean; value: string }[] };
 
 export function parsePattern(src: string): Pattern {
-  const m = src.trim().match(/^(\w+)(?:\(([^)]*)\))?(?:\{(.*)\})?$/);
+  const m = src.trim().match(/^(\w+)(?:\(([^)]*)\))?(?:\{(.*)\})?(?:\*(\d+))?$/);
   if (!m) throw new Error(`Bad pattern: ${src}`);
   const checks = (m[3] ?? "")
     .split(",")
@@ -65,7 +70,7 @@ export function parsePattern(src: string): Pattern {
       const length = rawKey.endsWith("#");
       return { path: length ? rawKey.slice(0, -1) : rawKey, length, value: c.slice(i + 1).trim() };
     });
-  return { op: m[1], sectionId: m[2]?.trim() || undefined, checks };
+  return { op: m[1], sectionId: m[2]?.trim() || undefined, count: m[4] ? Number(m[4]) : 1, checks };
 }
 
 const HUES: Record<string, [number, number][]> = {
@@ -97,7 +102,9 @@ function get(obj: unknown, path: string): unknown {
 }
 
 function valueMatches(actual: unknown, want: string, baseline: unknown): boolean {
+  if (want === "null") return actual === null;
   if (actual === undefined || actual === null) return false;
+  if (want === "urdu") return typeof actual === "string" && /[\u0600-\u06FF]/.test(actual);
   if (want === "*") return true;
   if (want.startsWith("~")) return String(actual).toLowerCase().includes(want.slice(1).toLowerCase());
   if (want.startsWith("hue:")) return isHex(actual) && (HUES[want.slice(4)] ?? []).some(([a, b]) => hue(actual) >= a && hue(actual) <= b);
@@ -125,7 +132,7 @@ function actionMatches(action: AgentAction, p: Pattern, site: SiteSchema): boole
 export function matchExpected(expected: string, actions: readonly AgentAction[], site: SiteSchema): { pass: boolean; reason?: string } {
   const alternatives = expected.split("||").map((alt) => alt.split(";").map((s) => s.trim()).filter(Boolean).map(parsePattern));
   for (const patterns of alternatives) {
-    const missing = patterns.filter((p) => !actions.some((a) => actionMatches(a, p, site)));
+    const missing = patterns.filter((p) => actions.filter((a) => actionMatches(a, p, site)).length < p.count);
     if (!missing.length) return { pass: true };
     if (alternatives.length === 1) return { pass: false, reason: `missing ${missing.map((m) => m.op).join(", ")}` };
   }

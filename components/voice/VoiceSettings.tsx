@@ -7,22 +7,23 @@ import { useSettings } from "@/lib/settings";
 import type { VoiceEngine, VoiceLanguage } from "@/lib/voice/audio";
 import { averageLatency, usePipeline, type PipelineSource } from "@/lib/voice/pipeline";
 import { cn } from "@/lib/utils";
+import { useT, type UIKey } from "@/lib/i18n";
 
-const ENGINES: { value: VoiceEngine; label: string; hint: string }[] = [
-  { value: "browser", label: "Browser (fast)", hint: "Instant, free, live words. Chrome/Edge." },
-  { value: "whisper", label: "Whisper (accurate)", hint: "Groq Whisper on the server. Best for Urdu." },
+const ENGINES: { value: VoiceEngine; label: UIKey; hint: UIKey }[] = [
+  { value: "browser", label: "engineBrowser", hint: "engineBrowserHint" },
+  { value: "whisper", label: "engineWhisper", hint: "engineWhisperHint" },
 ];
 
-const LANGUAGES: { value: VoiceLanguage; label: string }[] = [
-  { value: "en", label: "English" },
-  { value: "ur", label: "Urdu" },
-  { value: "auto", label: "Auto" },
+const LANGUAGES: { value: VoiceLanguage; label: UIKey }[] = [
+  { value: "en", label: "langEnglish" },
+  { value: "ur", label: "langUrdu" },
+  { value: "auto", label: "langAuto" },
 ];
 
-const AVERAGES: { source: PipelineSource; label: string }[] = [
+const AVERAGES: { source: PipelineSource; label: string | UIKey }[] = [
   { source: "browser", label: "Browser" },
   { source: "whisper", label: "Whisper" },
-  { source: "typed", label: "Typed" },
+  { source: "typed", label: "sourceTyped" },
 ];
 
 /** Segmented radio group used for each setting. */
@@ -62,45 +63,48 @@ function Segmented<T extends string>({
 export function VoiceSettings() {
   const { voiceEngine, voiceLanguage, setVoiceEngine, setVoiceLanguage } = useSettings();
   const runs = usePipeline((s) => s.runs);
+  const t = useT();
   const engineHint = ENGINES.find((e) => e.value === voiceEngine)?.hint;
+  const engines = ENGINES.map((e) => ({ ...e, label: t(e.label) }));
+  const languages = LANGUAGES.map((l) => ({ ...l, label: t(l.label) }));
 
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <Button variant="ghost" size="icon-xs" aria-label="Voice settings">
+          <Button variant="ghost" size="icon-xs" aria-label={t("voiceSettings")}>
             <Settings2 />
           </Button>
         }
       />
       <PopoverContent align="end" className="flex flex-col gap-4">
-        <PopoverTitle>Voice settings</PopoverTitle>
+        <PopoverTitle>{t("voiceSettings")}</PopoverTitle>
         <div className="flex flex-col gap-1.5">
-          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Voice engine</p>
-          <Segmented label="Voice engine" value={voiceEngine} options={ENGINES} onChange={setVoiceEngine} />
-          <p className="text-[11px] text-muted-foreground">{engineHint}</p>
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("voiceEngine")}</p>
+          <Segmented label={t("voiceEngine")} value={voiceEngine} options={engines} onChange={setVoiceEngine} />
+          <p className="text-[11px] text-muted-foreground">{engineHint && t(engineHint)}</p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Language</p>
-          <Segmented label="Language" value={voiceLanguage} options={LANGUAGES} onChange={setVoiceLanguage} />
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("language")}</p>
+          <Segmented label={t("language")} value={voiceLanguage} options={languages} onChange={setVoiceLanguage} />
           {voiceLanguage === "auto" && voiceEngine === "browser" && (
-            <p className="text-[11px] text-amber-600 dark:text-amber-300/90">The browser engine can’t detect the language, so Auto listens for English. Use Whisper to auto-detect.</p>
+            <p className="text-[11px] text-amber-600 dark:text-amber-300/90">{t("autoBrowserNote")}</p>
           )}
         </div>
         <div className="flex flex-col gap-1.5 border-t pt-3">
-          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Avg latency, last 5</p>
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("avgLatency")}</p>
           <dl className="grid grid-cols-3 gap-2 text-center" data-testid="latency-averages">
             {AVERAGES.map(({ source, label }) => {
               const avg = averageLatency(runs, source);
               return (
                 <div key={source} className="rounded-md bg-muted/50 px-2 py-1.5">
-                  <dt className="text-[10px] text-muted-foreground">{label}</dt>
+                  <dt className="text-[10px] text-muted-foreground">{label === "sourceTyped" ? t("sourceTyped") : label}</dt>
                   <dd className="text-[13px] font-medium tabular-nums">{avg === null ? "–" : `${(avg / 1000).toFixed(2)} s`}</dd>
                 </div>
               );
             })}
           </dl>
-          <p className="text-[10px] text-muted-foreground/70">From letting go of the mic (or pressing Enter) until the edit is applied.</p>
+          <p className="text-[10px] text-muted-foreground/70">{t("avgLatencyNote")}</p>
         </div>
       </PopoverContent>
     </Popover>

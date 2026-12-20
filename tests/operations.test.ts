@@ -180,3 +180,18 @@ describe("editor operations (Week 5)", () => {
     expect(() => applyOperation(sampleSite, { op: "move_section_to", args: { sectionId: "sec_nav01", index: 6 } })).toThrow(/out of range/);
   });
 });
+
+describe("site language (Week 6)", () => {
+  it("set_site_language switches to Urdu and back (English = field removed)", () => {
+    const ur = applyOperation(sampleSite, { op: "set_site_language", args: { language: "ur" } });
+    expect(ur.language).toBe("ur");
+    const en = applyOperation(ur, { op: "set_site_language", args: { language: "en" } });
+    expect("language" in en).toBe(false);
+  });
+
+  it("a new site keeps the project's language", () => {
+    const ur = applyOperation(sampleSite, { op: "set_site_language", args: { language: "ur" } });
+    const next = applyOperation(ur, { op: "create_site", args: { name: "نئی", theme: sampleSite.theme, sections: [] } });
+    expect(next.language).toBe("ur");
+  });
+});

@@ -12,6 +12,7 @@ import { useRecorder } from "@/lib/voice/useRecorder";
 import { useSpeechRecognition } from "@/lib/voice/useSpeechRecognition";
 import { spaceIsTaken, toSpeechError, type SpeechError } from "@/lib/voice/speech-utils";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const TAP_MS = 350; // a press shorter than this with no words is a tap: remind the user to hold
 const BARS = [0.55, 0.8, 1, 0.8, 0.55];
@@ -36,6 +37,7 @@ type Props = {
 export function MicButton({ onTranscript, busy = false, engine = "browser", language = "en", variant = "panel" }: Props) {
   const pressedAt = useRef(0);
   const reduceMotion = useReducedMotion();
+  const t = useT();
   const pipeline = usePipeline;
   const [transcribing, setTranscribing] = useState(false);
   const [lastHeard, setLastHeard] = useState("");
@@ -180,15 +182,15 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
   if (variant === "fab") {
     const bubble = listening
       ? whisper
-        ? "Recording… let go to send"
-        : [speech.finalText, speech.interimText].filter(Boolean).join(" ") || "Listening…"
+        ? t("recording")
+        : [speech.finalText, speech.interimText].filter(Boolean).join(" ") || t("listening")
       : transcribing
-        ? "Transcribing…"
+        ? t("transcribing")
         : busy
-          ? "Working on it…"
+          ? t("hintBusy")
           : null;
     return (
-      <div className="pointer-events-none fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2" data-testid="voice-panel" data-engine={mode}>
+      <div className="pointer-events-none fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2" data-testid="voice-panel" data-engine={mode}>
         <AnimatePresence>
           {bubble && (
             <motion.p
@@ -217,7 +219,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
           {listening && <LevelRing level={level} />}
           <button
             type="button"
-            aria-label={listening ? "Listening, release to send" : "Hold to talk"}
+            aria-label={listening ? t("releaseToSend") : t("holdToTalk")}
             aria-pressed={listening}
             disabled={!canStart}
             {...pointerHandlers}
@@ -234,20 +236,20 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
   }
 
   const hint = transcribing
-    ? "Transcribing with Whisper…"
+    ? t("hintTranscribing")
     : stopping
-      ? "Finishing…"
+      ? t("hintFinishing")
       : listening
-        ? "Listening… let go to send"
+        ? t("hintListening")
         : busy
-          ? "Agent is working…"
-          : "Hold to talk, or hold Space";
+          ? t("hintBusy")
+          : t("hintIdle");
 
   return (
     <div className="shrink-0 border-t px-3 pt-3 pb-4" data-testid="voice-panel" data-engine={mode}>
       {engine === "browser" && mode === "whisper" && (
         <p className="mb-2 text-[11px] text-muted-foreground" data-testid="voice-fallback">
-          This browser has no built-in speech recognition, so BolSite uses Whisper instead.
+          {t("whisperFallback")}
         </p>
       )}
       {/* Live transcript */}
@@ -256,26 +258,26 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
           {listening ? (
             <motion.p key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-testid="voice-transcript">
               {whisper ? (
-                <span className="text-muted-foreground/70">Recording… let go to send</span>
+                <span className="text-muted-foreground/70">{t("recording")}</span>
               ) : (
                 <>
                   {speech.finalText && <span className="text-foreground">{speech.finalText} </span>}
                   {speech.interimText && <span className="text-muted-foreground/70 italic">{speech.interimText}</span>}
-                  {!speech.finalText && !speech.interimText && <span className="text-muted-foreground/60">Listening…</span>}
+                  {!speech.finalText && !speech.interimText && <span className="text-muted-foreground/60">{t("listening")}</span>}
                 </>
               )}
             </motion.p>
           ) : transcribing ? (
             <motion.p key="stt" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="inline-flex items-center gap-1.5 text-muted-foreground">
-              <Loader2 className="size-3 animate-spin" aria-hidden /> Transcribing…
+              <Loader2 className="size-3 animate-spin" aria-hidden /> {t("transcribing")}
             </motion.p>
           ) : lastHeard ? (
-            <motion.p key="heard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-foreground" data-testid="voice-heard">
+            <motion.p key="heard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} dir="auto" className="text-foreground" data-testid="voice-heard">
               {lastHeard}
             </motion.p>
           ) : (
             <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-muted-foreground/60">
-              Say something like “make the logo bigger”.
+              {t("saySomething")}
             </motion.p>
           )}
         </AnimatePresence>
@@ -296,7 +298,7 @@ export function MicButton({ onTranscript, busy = false, engine = "browser", lang
           {listening && <LevelRing level={level} />}
           <button
             type="button"
-            aria-label={listening ? "Listening, release to send" : "Hold to talk"}
+            aria-label={listening ? t("releaseToSend") : t("holdToTalk")}
             aria-pressed={listening}
             disabled={!canStart}
             {...pointerHandlers}

@@ -1,18 +1,20 @@
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { Container, SectionTitle, muted } from "../primitives";
 import { Typed } from "../Typed";
+import { useSiteText } from "../site-text";
 
 export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: SectionStyle }) {
+  const t = useSiteText();
   return (
     <Container>
-      <SectionTitle align={style.align} eyebrow="Menu">
+      <SectionTitle align={style.align} eyebrow={t.menu}>
         <Typed text={props.title} field="title" />
       </SectionTitle>
       <ul className="grid gap-x-12 gap-y-2 @3xl:grid-cols-2">
         {props.items.map((item, i) => (
           <li
             key={i}
-            className="flex items-start gap-4 border-b border-dashed py-5 text-left"
+            className="flex items-start gap-4 border-b border-dashed py-5 text-start"
             style={{ borderColor: "color-mix(in oklab, var(--site-text) 15%, transparent)" }}
           >
             <div className="min-w-0 flex-1">

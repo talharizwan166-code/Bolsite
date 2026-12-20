@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Cake, Dumbbell, GraduationCap, Mic, Palette, Scissors, UtensilsCrossed } from "lucide-react";
 import { runCommand } from "@/lib/run-command";
 import { useEditorStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 
 export const EXAMPLE_PROMPTS = [
   { label: "Bakery", icon: Cake, prompt: "Make a website for a home bakery in Lahore called Sugar & Crumb, with a soft pink theme" },
@@ -21,6 +22,7 @@ export const EXAMPLE_PROMPTS = [
 export function EmptyCanvas() {
   const thinking = useEditorStore((s) => s.thinking);
   const reduceMotion = useReducedMotion();
+  const t = useT();
 
   return (
     <div className="grid min-h-full place-items-center bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--brand)_14%,transparent),transparent_60%)] px-6 py-16 text-zinc-900" data-testid="empty-canvas">
@@ -38,11 +40,11 @@ export function EmptyCanvas() {
             <Mic className="size-10" aria-hidden />
           </span>
         </div>
-        <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Describe your website…</h2>
+        <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{t("describeWebsite")}</h2>
         <p className="mt-3 max-w-md text-[15px] leading-relaxed text-pretty text-zinc-500">
-          Hold the mic (or Space) and say what you need, in English or Urdu. Or start from an example:
+          {t("describeHint")}
         </p>
-        <div className="mt-8 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3" role="group" aria-label="Example websites">
+        <div className="mt-8 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3" role="group" aria-label={t("exampleWebsites")}>
           {EXAMPLE_PROMPTS.map(({ label, icon: Icon, prompt }) => (
             <button
               key={label}
@@ -50,7 +52,7 @@ export function EmptyCanvas() {
               disabled={thinking}
               title={prompt}
               onClick={() => void runCommand(prompt)}
-              className="group flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-left text-sm font-medium text-zinc-800 shadow-sm transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60"
+              className="group flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-start text-sm font-medium text-zinc-800 shadow-sm transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none disabled:opacity-60"
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-600 transition-colors group-hover:bg-violet-100">
                 <Icon className="size-4" aria-hidden />

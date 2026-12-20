@@ -3,8 +3,10 @@ import { cn } from "@/lib/utils";
 import { ALIGN_TEXT } from "@/lib/theme";
 import { Container, SiteImage, muted } from "../primitives";
 import { Typed } from "../Typed";
+import { useSiteText } from "../site-text";
 
 export function AboutSection({ props, style }: { props: PropsOf<"about">; style: SectionStyle }) {
+  const t = useSiteText();
   const hasImage = Boolean(props.imageUrl);
   return (
     <Container className={cn("grid items-center gap-10 @3xl:gap-16", hasImage && "@3xl:grid-cols-2")}>
@@ -15,7 +17,7 @@ export function AboutSection({ props, style }: { props: PropsOf<"about">; style:
       )}
       <div className={cn(ALIGN_TEXT[style.align], !hasImage && "mx-auto max-w-3xl")}>
         <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
-          About us
+          {t.aboutUs}
         </p>
         <h2 className="mb-5 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">
           <Typed text={props.title} field="title" />

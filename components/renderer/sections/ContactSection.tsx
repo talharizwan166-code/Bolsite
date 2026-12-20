@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { ALIGN_TEXT } from "@/lib/theme";
 import { Container, SiteButton, muted, tint } from "../primitives";
 import { Typed } from "../Typed";
+import { useSiteText } from "../site-text";
 
 const fieldStyle = {
   background: "var(--site-bg)",
@@ -13,22 +14,23 @@ const fieldStyle = {
 } as const;
 
 export function ContactSection({ props, style }: { props: PropsOf<"contact">; style: SectionStyle }) {
+  const t = useSiteText();
   const details = [
-    props.email && { icon: Mail, label: "Email", field: "email", value: props.email, href: `mailto:${props.email}` },
-    props.phone && { icon: Phone, label: "Phone", field: "phone", value: props.phone, href: `tel:${props.phone.replace(/\s/g, "")}` },
-    props.address && { icon: MapPin, label: "Address", field: "address", value: props.address },
+    props.email && { icon: Mail, label: t.email, field: "email", value: props.email, href: `mailto:${props.email}` },
+    props.phone && { icon: Phone, label: t.phone, field: "phone", value: props.phone, href: `tel:${props.phone.replace(/\s/g, "")}` },
+    props.address && { icon: MapPin, label: t.address, field: "address", value: props.address },
   ].filter(Boolean) as { icon: typeof Mail; label: string; field: string; value: string; href?: string }[];
 
   return (
     <Container className={cn("grid gap-10 @3xl:gap-14", props.showForm && "@3xl:grid-cols-[1fr_1.2fr]")}>
       <div className={ALIGN_TEXT[style.align]}>
         <p className="mb-3 text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "var(--site-primary)" }}>
-          Contact
+          {t.contact}
         </p>
         <h2 className="mb-8 text-3xl font-bold tracking-tight text-balance @3xl:text-4xl">
           <Typed text={props.title} field="title" />
         </h2>
-        <ul className="flex flex-col gap-5 text-left">
+        <ul className="flex flex-col gap-5 text-start">
           {details.map(({ icon: Icon, label, field, value, href }) => (
             <li key={label} className="flex items-start gap-4">
               <span
@@ -59,12 +61,12 @@ export function ContactSection({ props, style }: { props: PropsOf<"contact">; st
       {props.showForm && (
         <form className="grid gap-4 p-6 @3xl:p-8" style={tint} onSubmit={(e) => e.preventDefault()}>
           <div className="grid gap-4 @xl:grid-cols-2">
-            <input aria-label="Your name" placeholder="Your name" className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
-            <input aria-label="Email" type="email" placeholder="Email" className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
+            <input aria-label={t.yourName} placeholder={t.yourName} className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
+            <input aria-label={t.email} type="email" placeholder={t.email} className="px-4 py-3 text-sm outline-none" style={fieldStyle} />
           </div>
-          <textarea aria-label="Message" placeholder="How can we help?" rows={5} className="resize-none px-4 py-3 text-sm outline-none" style={fieldStyle} />
+          <textarea aria-label={t.message} placeholder={t.message} rows={5} className="resize-none px-4 py-3 text-sm outline-none" style={fieldStyle} />
           <SiteButton type="submit" className="justify-self-start">
-            Send message
+            {t.send}
           </SiteButton>
         </form>
       )}

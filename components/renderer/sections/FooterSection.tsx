@@ -4,9 +4,9 @@ import { Container, muted } from "../primitives";
 import { Typed } from "../Typed";
 
 const ALIGN: Record<SectionStyle["align"], string> = {
-  left: "items-start text-left",
+  left: "items-start text-start",
   center: "items-center text-center",
-  right: "items-end text-right @3xl:flex-row-reverse",
+  right: "items-end text-end @3xl:flex-row-reverse",
 };
 
 export function FooterSection({ props, style }: { props: PropsOf<"footer">; style: SectionStyle }) {

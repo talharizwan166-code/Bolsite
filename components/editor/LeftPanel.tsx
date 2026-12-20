@@ -8,6 +8,7 @@ import { VoiceStatus } from "@/components/voice/VoiceStatus";
 import { runCommand } from "@/lib/run-command";
 import { useSettings } from "@/lib/settings";
 import { useEditorStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CommandPanel } from "./CommandPanel";
 import { SectionsPanel } from "./SectionsPanel";
@@ -22,6 +23,7 @@ export function LeftPanel({ showMic = true, className }: { showMic?: boolean; cl
   const thinking = useEditorStore((s) => s.thinking);
   const voiceEngine = useSettings((s) => s.voiceEngine);
   const voiceLanguage = useSettings((s) => s.voiceLanguage);
+  const t = useT();
 
   return (
     <aside className={cn("flex min-h-0 flex-col bg-sidebar", className)} aria-label="Editor panel">
@@ -29,13 +31,13 @@ export function LeftPanel({ showMic = true, className }: { showMic?: boolean; cl
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
           <TabsList className="h-8!">
             <TabsTrigger value="voice" className="px-2.5 text-[12px]">
-              <Mic /> Voice
+              <Mic /> {t("tabVoice")}
             </TabsTrigger>
             <TabsTrigger value="sections" className="px-2.5 text-[12px]">
-              <Rows3 /> Sections
+              <Rows3 /> {t("tabSections")}
             </TabsTrigger>
             <TabsTrigger value="theme" className="px-2.5 text-[12px]">
-              <Palette /> Theme
+              <Palette /> {t("tabTheme")}
             </TabsTrigger>
           </TabsList>
           <div className="flex items-center gap-1">
@@ -48,7 +50,7 @@ export function LeftPanel({ showMic = true, className }: { showMic?: boolean; cl
               )}
             >
               {thinking && <Loader2 className="size-2.5 animate-spin" aria-hidden />}
-              {thinking ? "Thinking" : "Ready"}
+              {thinking ? t("thinking") : t("ready")}
             </span>
             <VoiceSettings />
           </div>

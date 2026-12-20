@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { newSiteOperation } from "@/lib/blank-site";
+import { useT, type UIKey } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
 import { useEditorStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { DeviceMode } from "@/types/site";
@@ -21,9 +23,9 @@ function Hint({ label, children }: { label: string; children: ReactElement }) {
   );
 }
 
-const DEVICES: { mode: DeviceMode; icon: typeof Monitor; label: string }[] = [
-  { mode: "desktop", icon: Monitor, label: "Desktop preview" },
-  { mode: "mobile", icon: Smartphone, label: "Mobile preview" },
+const DEVICES: { mode: DeviceMode; icon: typeof Monitor; label: UIKey }[] = [
+  { mode: "desktop", icon: Monitor, label: "desktopPreview" },
+  { mode: "mobile", icon: Smartphone, label: "mobilePreview" },
 ];
 
 type Props = {
@@ -39,6 +41,7 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = fals
   const canRedo = useEditorStore((s) => s.canRedo);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
+  const t = useT();
 
   return (
     <header className="relative z-10 flex h-13 shrink-0 items-center gap-2 border-b bg-sidebar px-3 sm:gap-3 sm:px-4">
@@ -49,16 +52,16 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = fals
       {!compact && (
         <div
           role="radiogroup"
-          aria-label="Preview device"
+          aria-label={t("previewDevice")}
           className="flex items-center rounded-lg border bg-background/60 p-0.5 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
         >
           {DEVICES.map(({ mode, icon: Icon, label }) => (
-            <Hint key={mode} label={label}>
+            <Hint key={mode} label={t(label)}>
               <button
                 type="button"
                 role="radio"
                 aria-checked={device === mode}
-                aria-label={label}
+                aria-label={t(label)}
                 onClick={() => onDeviceChange(mode)}
                 className={cn(
                   "grid h-7 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -72,48 +75,49 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = fals
         </div>
       )}
 
-      <div className="ml-auto flex items-center gap-1">
-        <Hint label="Undo (Ctrl+Z)">
-          <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={undo}>
+      <div className="ms-auto flex items-center gap-1">
+        <Hint label={t("undoHint")}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("undo")} disabled={!canUndo} onClick={undo}>
             <Undo2 />
           </Button>
         </Hint>
-        <Hint label="Redo (Ctrl+Shift+Z)">
-          <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!canRedo} onClick={redo}>
+        <Hint label={t("redoHint")}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("redo")} disabled={!canRedo} onClick={redo}>
             <Redo2 />
           </Button>
         </Hint>
         <Separator orientation="vertical" className="mx-1 hidden h-5! sm:block" />
-        <Hint label="New site">
+        <Hint label={t("newSite")}>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="New site"
-            onClick={() => useEditorStore.getState().applyOperations([newSiteOperation()], "New site")}
+            aria-label={t("newSite")}
+            onClick={() => useEditorStore.getState().applyOperations([newSiteOperation()], t("newSite"))}
           >
             <FilePlus2 />
           </Button>
         </Hint>
         <ThemeToggle />
+        <UiLanguageToggle />
         {!compact && (
-          <Hint label="Keyboard shortcuts (?)">
-            <Button variant="ghost" size="icon-sm" aria-label="Keyboard shortcuts" onClick={onShowShortcuts}>
+          <Hint label={t("shortcutsHint")}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("shortcuts")} onClick={onShowShortcuts}>
               <Keyboard />
             </Button>
           </Hint>
         )}
         <Separator orientation="vertical" className="mx-1 hidden h-5! sm:block" />
-        <Hint label="Export arrives in Week 7">
+        <Hint label={t("exportSoon")}>
           <span className="hidden sm:inline-flex">
             <Button variant="outline" size="sm" disabled>
-              <Download /> Export
+              <Download /> {t("export")}
             </Button>
           </span>
         </Hint>
-        <Hint label="Publishing is coming soon">
+        <Hint label={t("publishHint")}>
           <span className="inline-flex">
             <Button size="sm" className="bg-brand-fill text-brand-foreground hover:bg-brand-fill/85" disabled>
-              <Rocket /> <span className={cn(compact && "sr-only")}>Publish</span>
+              <Rocket /> <span className={cn(compact && "sr-only")}>{t("publish")}</span>
             </Button>
           </span>
         </Hint>
@@ -125,11 +129,31 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, compact = fals
 /** Light / dark editor theme. Both icons render and CSS shows the right one, so there is no hydration mismatch. */
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
+  const t = useT();
   return (
-    <Hint label="Light / dark mode">
-      <Button variant="ghost" size="icon-sm" aria-label="Toggle light or dark mode" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+    <Hint label={t("themeToggle")}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("themeToggleLabel")} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
         <Sun className="dark:hidden" />
         <Moon className="hidden dark:block" />
+      </Button>
+    </Hint>
+  );
+}
+
+/** English ⇄ اردو for the editor UI. The button shows the language you can switch TO. */
+function UiLanguageToggle() {
+  const lang = useSettings((s) => s.uiLanguage);
+  const t = useT();
+  return (
+    <Hint label={t("uiLanguageLabel")}>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={t("uiLanguageLabel")}
+        onClick={() => useSettings.getState().setUiLanguage(lang === "ur" ? "en" : "ur")}
+        className={cn("px-2 text-[13px]", lang === "en" && "font-[family-name:var(--font-site-naskh)]")}
+      >
+        {t("uiLanguage")}
       </Button>
     </Hint>
   );
@@ -139,6 +163,7 @@ function ThemeToggle() {
 function ProjectName() {
   const name = useEditorStore((s) => s.site.name);
   const [draft, setDraft] = useState<string | null>(null);
+  const t = useT();
 
   const commit = () => {
     const next = draft?.trim();
@@ -152,7 +177,7 @@ function ProjectName() {
     <input
       value={draft ?? name}
       maxLength={80}
-      aria-label="Project name"
+      aria-label={t("projectName")}
       spellCheck={false}
       onFocus={(e) => {
         setDraft(name);

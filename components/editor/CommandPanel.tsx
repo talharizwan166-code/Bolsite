@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { MAX_COMMAND_LENGTH as MAX_LEN, runCommand } from "@/lib/run-command";
 import { useEditorStore, type LogEntry } from "@/lib/store";
 import { useAgent } from "@/lib/use-agent";
+import { useT, type UIKey } from "@/lib/i18n";
 import { HistoryTimeline } from "./HistoryTimeline";
 import { cn } from "@/lib/utils";
 
-const STATUS: Record<LogEntry["status"], { dot: string; label: string }> = {
-  ok: { dot: "bg-emerald-400", label: "Applied" },
-  error: { dot: "bg-red-400", label: "Not applied, site unchanged" },
-  question: { dot: "bg-amber-400", label: "Needs your answer" },
+const STATUS: Record<LogEntry["status"], { dot: string; label: UIKey }> = {
+  ok: { dot: "bg-emerald-400", label: "statusApplied" },
+  error: { dot: "bg-red-400", label: "statusError" },
+  question: { dot: "bg-amber-400", label: "statusQuestion" },
 };
 
 const EXAMPLES = [
@@ -39,6 +40,7 @@ export function CommandPanel() {
   const steps = useEditorStore((s) => s.past.length + s.future.length);
   const log = useEditorStore((s) => s.log);
   const { thinking } = useAgent();
+  const t = useT();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
@@ -87,7 +89,7 @@ export function CommandPanel() {
               view === v && "bg-secondary text-foreground",
             )}
           >
-            {v === "log" ? "Log" : `History${steps ? ` · ${steps}` : ""}`}
+            {v === "log" ? t("log") : `${t("history")}${steps ? ` · ${steps}` : ""}`}
           </button>
         ))}
       </div>
@@ -109,7 +111,7 @@ export function CommandPanel() {
                   animate={{ opacity: 1, y: 0 }}
                   className={cn("rounded-lg border bg-card/60 p-3", entry.status === "error" && "border-red-500/30 dark:border-red-400/30")}
                 >
-                  <p className="text-[13px] leading-snug break-words">{entry.text}</p>
+                  <p dir="auto" className="text-[13px] leading-snug break-words">{entry.text}</p>
                   {entry.status === "question" && <span className="sr-only">Question:</span>}
                   {entry.detail && (
                     <p
@@ -122,7 +124,7 @@ export function CommandPanel() {
                     </p>
                   )}
                   {entry.options && entry.options.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Answer options">
+                    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t("answerOptions")}>
                       {entry.options.map((opt) => (
                         <button
                           key={opt}
@@ -139,7 +141,7 @@ export function CommandPanel() {
                   <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <span className={cn("size-1.5 rounded-full", STATUS[entry.status].dot)} />
-                      {STATUS[entry.status].label}
+                      {t(STATUS[entry.status].label)}
                     </span>
                     <span className="inline-flex items-center gap-1 tabular-nums">
                       <Clock3 className="size-3" aria-hidden />
@@ -157,11 +159,11 @@ export function CommandPanel() {
                   exit={{ opacity: 0 }}
                   className="rounded-lg border border-brand/30 bg-card/60 p-3"
                 >
-                  <p className="text-[13px] leading-snug break-words">{pending}</p>
+                  <p dir="auto" className="text-[13px] leading-snug break-words">{pending}</p>
                   <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-brand" role="status">
                     <Loader2 className="size-3 animate-spin" aria-hidden />
                     Thinking
-                    <span className="thinking-dots -ml-1" aria-hidden>
+                    <span className="thinking-dots -ms-1" aria-hidden>
                       <span>.</span>
                       <span>.</span>
                       <span>.</span>
@@ -187,8 +189,8 @@ export function CommandPanel() {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) void submit(e);
             }}
-            placeholder="Describe a change… e.g. “make the logo bigger”"
-            aria-label="Command"
+            placeholder={t("placeholder")}
+            aria-label={t("command")}
             className="block max-h-40 min-h-[52px] w-full resize-none bg-transparent px-3.5 pt-3 text-sm outline-none placeholder:text-muted-foreground/70"
           />
           <div className="flex items-center justify-end px-2 pb-2">
@@ -199,7 +201,7 @@ export function CommandPanel() {
               <Button
                 type="submit"
                 size="icon-sm"
-                aria-label="Send command"
+                aria-label={t("send")}
                 disabled={!value.trim() || thinking}
                 className="rounded-lg bg-brand-fill text-brand-foreground hover:bg-brand-fill/85"
               >
@@ -209,9 +211,9 @@ export function CommandPanel() {
           </div>
         </div>
         <p className="mt-2 px-1 text-[11px] text-muted-foreground/70">
-          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Enter</kbd> to send ·{" "}
-          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">/</kbd> to focus · hold{" "}
-          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Space</kbd> to talk
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Enter</kbd> {t("keysSend")} ·{" "}
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">/</kbd> {t("keysFocus")} · {t("keysHold")}{" "}
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Space</kbd> {t("keysTalk")}
         </p>
       </form>
 
@@ -220,26 +222,27 @@ export function CommandPanel() {
 }
 
 function EmptyState({ onPick }: { onPick: (text: string) => void }) {
+  const t = useT();
   return (
     <div className="flex flex-col items-center px-3 pt-6 text-center">
       <div className="relative mb-5 grid size-14 place-items-center rounded-2xl border bg-card">
         <Sparkles className="size-6 text-brand" aria-hidden />
         <span className="absolute inset-0 -z-10 rounded-2xl bg-brand/25 blur-xl" aria-hidden />
       </div>
-      <h3 className="text-sm font-semibold">Tell BolSite what to change</h3>
+      <h3 className="text-sm font-semibold">{t("emptyTitle")}</h3>
       <p className="mt-1.5 max-w-[250px] text-[13px] leading-relaxed text-muted-foreground">
-        Hold the mic (or Space) and speak, or type a command. The AI agent edits the site live.
+        {t("emptyText")}
       </p>
       <div className="mt-6 flex w-full flex-col gap-1.5">
-        <p className="mb-1 text-left text-[11px] font-medium tracking-wide text-muted-foreground/70 uppercase">Try</p>
+        <p className="mb-1 text-start text-[11px] font-medium tracking-wide text-muted-foreground/70 uppercase">{t("try")}</p>
         {EXAMPLES.map((ex) => (
           <button
             key={ex}
             type="button"
             onClick={() => onPick(ex)}
-            className="rounded-lg border border-transparent bg-muted/50 px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="rounded-lg border border-transparent bg-muted/50 px-3 py-2 text-start text-[13px] text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            “{ex}”
+            <span dir="auto">“{ex}”</span>
           </button>
         ))}
       </div>

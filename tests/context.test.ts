@@ -170,7 +170,7 @@ describe("tests/commands.md + matcher", () => {
   });
 });
 
-describe("multi-part commands get one follow-up turn", () => {
+describe("multi-part commands get follow-up turns", () => {
   afterEach(() => mockedCall.mockReset());
   const reply = (calls: { id: string; name: string; args: unknown }[]) => ({
     toolCalls: calls.map((c) => ({ ...c, rawArgs: JSON.stringify(c.args) })),
@@ -183,7 +183,8 @@ describe("multi-part commands get one follow-up turn", () => {
   it("adds the missing part the model returns in the follow-up", async () => {
     mockedCall
       .mockResolvedValueOnce(reply([{ id: "a", name: "add_section", args: menu }]))
-      .mockResolvedValueOnce(reply([{ id: "b", name: "set_theme", args: { background: "#1F1020", text: "#FCE7F3" } }]));
+      .mockResolvedValueOnce(reply([{ id: "b", name: "set_theme", args: { background: "#1F1020", text: "#FCE7F3" } }]))
+      .mockResolvedValueOnce(reply([{ id: "c", name: "finish", args: {} }]));
     const res = await runAgent({ command: "add a menu and make the site darker", site: sampleSite, history: [] });
     expect(res.operations.map((o) => o.op)).toEqual(["add_section", "set_theme"]);
     expect(res.meta.rounds).toBe(2);
@@ -202,9 +203,36 @@ describe("multi-part commands get one follow-up turn", () => {
     expect((await runAgent({ command: "add a menu and more", site: sampleSite, history: [] })).operations).toHaveLength(1);
   });
 
+  it("keeps going for several items (max 2 extra turns)", async () => {
+    const item = (n: number) => ({ id: `i${n}`, name: "add_list_item", args: { sectionId: "sec_menu01", listKey: "items", value: { name: `Cake ${n}`, description: "", price: "Rs 1" } } });
+    mockedCall.mockResolvedValueOnce(reply([item(1)])).mockResolvedValueOnce(reply([item(2)])).mockResolvedValueOnce(reply([item(3)])).mockResolvedValueOnce(reply([item(4)]));
+    const res = await runAgent({ command: "menu mein teen cheezein aur daalo", site: sampleSite, history: [] });
+    expect(res.operations).toHaveLength(3);
+    expect(mockedCall).toHaveBeenCalledTimes(3);
+  });
+
   it("single-part commands make only one call", async () => {
     mockedCall.mockResolvedValueOnce(reply([{ id: "a", name: "add_section", args: menu }]));
     await runAgent({ command: "add a menu", site: sampleSite, history: [] });
     expect(mockedCall).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Week 6 command patterns", () => {
+  const cases = parseCommandsMd(readFileSync("tests/commands.md", "utf8"));
+  it("has the 20 Urdu / Roman Urdu cases, with escaped || alternatives parsed", () => {
+    expect(cases.filter((c) => c.id.startsWith("U"))).toHaveLength(20);
+    expect(cases.find((c) => c.id === "U4")!.expected).toBe("add_list_item(sec_menu01)*3 || update_section_props(sec_menu01){items#=9}");
+    expect(cases.find((c) => c.id === "U18")).toMatchObject({ siteLanguage: "urdu" });
+  });
+
+  it("supports counts, null and Urdu-script values", () => {
+    const add = (n: number): AgentAction[] =>
+      Array.from({ length: n }, () => ({ op: "add_list_item", args: { sectionId: "sec_menu01", listKey: "items", value: {} } }) as AgentAction);
+    expect(matchExpected("add_list_item(sec_menu01)*3", add(3), sampleSite).pass).toBe(true);
+    expect(matchExpected("add_list_item(sec_menu01)*3", add(1), sampleSite).pass).toBe(false);
+    expect(matchExpected("update_section_props(sec_hero01){imageUrl=null}", [props("sec_hero01", { imageUrl: null })], sampleSite).pass).toBe(true);
+    expect(matchExpected("update_section_props(sec_hero01){heading=urdu}", [props("sec_hero01", { heading: "تازہ مٹھائی" })], sampleSite).pass).toBe(true);
+    expect(matchExpected("update_section_props(sec_hero01){heading=urdu}", [props("sec_hero01", { heading: "Taaza" })], sampleSite).pass).toBe(false);
   });
 });

@@ -30,7 +30,7 @@ export function HeroSection({ props, style }: { props: PropsOf<"hero">; style: S
         {props.buttonText && (
           <div className="mt-2 flex flex-wrap gap-3">
             <SiteButton>
-              <Typed text={props.buttonText} field="buttonText" /> →
+              <Typed text={props.buttonText} field="buttonText" /> <span className="inline-block [&:dir(rtl)]:-scale-x-100">→</span>
             </SiteButton>
           </div>
         )}
@@ -40,7 +40,7 @@ export function HeroSection({ props, style }: { props: PropsOf<"hero">; style: S
         <div className={cn("relative", !split && "mx-auto w-full max-w-4xl")}>
           <div
             aria-hidden
-            className="absolute -inset-3 -z-0 rotate-2 opacity-60"
+            className="absolute -inset-3 -z-0 rotate-2 opacity-60 [&:dir(rtl)]:-rotate-2"
             style={{ background: "var(--site-secondary)", borderRadius: "var(--site-radius-card)" }}
           />
           <div className={cn("relative overflow-hidden shadow-2xl", split ? "aspect-[4/3.4]" : "aspect-[16/8]")} style={{ borderRadius: "var(--site-radius-card)" }}>

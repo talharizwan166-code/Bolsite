@@ -15,6 +15,7 @@ import { AboutSection } from "./sections/AboutSection";
 import { ContactSection } from "./sections/ContactSection";
 import { FooterSection } from "./sections/FooterSection";
 import { ChangeFlash } from "./ChangeFlash";
+import { SiteLanguageContext, siteText } from "./site-text";
 
 type SectionComponent = ComponentType<{ props: never; style: SectionStyle }>;
 
@@ -39,12 +40,16 @@ const SECTION_COMPONENTS: Record<Section["type"], SectionComponent> = {
 export function SiteRenderer({ site, className, animated = true }: { site: SiteSchema; className?: string; animated?: boolean }) {
   const prefersReduced = useReducedMotion();
   const reduceMotion = prefersReduced || !animated;
+  const language = site.language ?? "en";
 
   return (
+    <SiteLanguageContext value={language}>
     <div
+      dir={language === "ur" ? "rtl" : "ltr"}
+      lang={language}
       className={cn("site-root @container min-h-full overflow-x-clip antialiased", className)}
       style={{
-        ...themeToCssVars(site.theme),
+        ...themeToCssVars(site.theme, language),
         background: "var(--site-bg)",
         color: "var(--site-text)",
         fontFamily: "var(--site-font)",
@@ -58,10 +63,11 @@ export function SiteRenderer({ site, className, animated = true }: { site: SiteS
 
       {site.sections.length === 0 && (
         <div className="grid min-h-[60vh] place-items-center p-10 text-center opacity-60">
-          <p>This site has no sections yet.</p>
+          <p>{siteText(language).empty}</p>
         </div>
       )}
     </div>
+    </SiteLanguageContext>
   );
 }
 

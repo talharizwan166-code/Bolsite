@@ -22,9 +22,8 @@ type Row = CommandCase & { actual: string; pass: boolean; reason?: string; ms: n
 async function runCase(c: CommandCase): Promise<Row> {
   const body = {
     command: c.command,
-    site: sampleSite,
+    site: c.siteLanguage === "urdu" ? { ...sampleSite, language: "ur" as const } : sampleSite,
     lastEditedSectionId: c.lastEditedSectionId ?? null,
-    siteLanguage: c.siteLanguage === "urdu" ? "ur" : "en",
     history: [],
   };
   for (let attempt = 1; ; attempt++) {

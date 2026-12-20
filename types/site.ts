@@ -4,6 +4,7 @@ import type {
   HEADING_SIZES,
   LOGO_SIZES,
   RADIUS_KEYS,
+  SITE_LANGUAGES,
   SectionSchema,
   SectionStyleSchema,
   SiteSchema as SiteSchemaZod,
@@ -26,3 +27,4 @@ export type LogoSize = (typeof LOGO_SIZES)[number];
 export type HeadingSize = (typeof HEADING_SIZES)[number];
 
 export type DeviceMode = "desktop" | "mobile";
+export type SiteLanguage = (typeof SITE_LANGUAGES)[number];

@@ -80,6 +80,7 @@ function compactValue(value: unknown, key = ""): unknown {
 export function compactSite(site: SiteSchema) {
   return {
     name: site.name,
+    ...(site.language ? { language: site.language } : {}),
     theme: site.theme,
     sections: site.sections.map((s) => ({ id: s.id, type: s.type, ...(s.hidden ? { hidden: true } : {}), style: s.style, props: compactValue(s.props) })),
   };
@@ -122,6 +123,8 @@ function describeAction(action: AgentAction, site: SiteSchema): string {
       return `Renamed the site to "${action.args.name}"`;
     case "set_section_hidden":
       return `${action.args.hidden ? "Hid" : "Showed"} the ${typeOf(action.args.sectionId)} section`;
+    case "set_site_language":
+      return `Switched the site language to ${action.args.language === "ur" ? "Urdu" : "English"}`;
     case "move_section_to":
       return `Moved the ${typeOf(action.args.sectionId)} section to position ${action.args.index + 1}`;
   }
@@ -214,7 +217,7 @@ export function formatHistory(history: AgentRequest["history"]): string {
 
 export function buildSystemPrompt(req: AgentRequest): string {
   const prompt = fillPrompt(AGENT_SYSTEM_PROMPT, {
-    siteLanguage: "English",
+    siteLanguage: req.site.language === "ur" ? "Urdu (write all website text in Urdu script, اردو)" : "English",
     siteJson: JSON.stringify(compactSite(req.site)),
     selection: req.selectedSectionId ? JSON.stringify({ sectionId: req.selectedSectionId }) : "none",
     lastEditedSectionId: describeFocus(req.site, req.lastEditedSectionId),
@@ -239,6 +242,8 @@ const FINISH_TOOL: ToolDefinition = {
 };
 
 const MAX_FOLLOW_UP_WAIT_S = 30;
+/** At most this many extra turns per multi-part command (each costs a request). */
+const MAX_FOLLOW_UPS = 2;
 
 const isEdit = (a: AgentAction) => a.op !== "undo" && a.op !== "ask_clarification";
 
@@ -306,8 +311,9 @@ export async function runAgent(req: AgentRequest): Promise<AgentResponse> {
 }
 
 /**
- * One follow-up turn for a multi-part command: report the first edits as applied and let the model add what is
- * missing (or call finish). Only edits that validate on top of the first ones are kept; anything else is dropped.
+ * Follow-up turns for a multi-part command: report the edits so far as applied and let the model add what is
+ * missing, until it calls finish, stops editing, or MAX_FOLLOW_UPS is reached. Only edits that validate on top of
+ * everything before them are kept; an invalid or failed turn ends the loop (earlier edits still stand).
  */
 async function continueCommand(
   system: string,
@@ -316,44 +322,60 @@ async function continueCommand(
   site: SiteSchema,
   done: AgentAction[],
 ): Promise<{ actions: AgentAction[]; promptTokens: number; completionTokens: number }> {
-  const none = { actions: [], promptTokens: 0, completionTokens: 0 };
+  const out = { actions: [] as AgentAction[], promptTokens: 0, completionTokens: 0 };
   let current: SiteSchema;
   try {
     current = done.reduce((s, a) => applyOperation(s, a), site);
   } catch {
-    return none;
+    return out;
   }
-  const followUp: ChatMessage[] = [
-    ...messages,
-    ...calls.map((c): ChatMessage => ({ role: "tool", tool_call_id: c.id, content: "OK, applied." })),
-    {
-      role: "user",
-      content:
-        "That part is done. If my command asked for anything else that is not done yet, call those tools now (section ids are unchanged). If everything is done, call finish.",
-    },
-  ];
-  const call = () => callAgent({ system, messages: followUp, tools: [...TOOLS, FINISH_TOOL] });
-  try {
+  const history: ChatMessage[] = [...messages];
+  let lastCalls = calls;
+
+  for (let turn = 0; turn < MAX_FOLLOW_UPS; turn++) {
+    history.push(
+      ...lastCalls.map((c): ChatMessage => ({ role: "tool", tool_call_id: c.id, content: "OK, applied." })),
+      {
+        role: "user",
+        content:
+          "That part is done. If my command asked for anything else that is not done yet (for example more items), call those tools now (section ids are unchanged). If everything is done, call finish.",
+      },
+    );
+    const call = () => callAgent({ system, messages: history, tools: [...TOOLS, FINISH_TOOL] });
     let result;
     try {
-      result = await call();
+      try {
+        result = await call();
+      } catch (err) {
+        // Free-tier tokens-per-minute limits often trip on these extra calls: wait it out once (max 30 s).
+        if (!(err instanceof RateLimitError) || (err.retryAfterSeconds ?? 99) > MAX_FOLLOW_UP_WAIT_S) throw err;
+        await new Promise((r) => setTimeout(r, ((err.retryAfterSeconds ?? 0) + 1) * 1000));
+        result = await call();
+      }
     } catch (err) {
-      // Free-tier tokens-per-minute limits often trip on this second call: wait it out once (max 30 s).
-      if (!(err instanceof RateLimitError) || (err.retryAfterSeconds ?? 99) > MAX_FOLLOW_UP_WAIT_S) throw err;
-      await new Promise((r) => setTimeout(r, ((err.retryAfterSeconds ?? 0) + 1) * 1000));
-      result = await call();
+      console.warn("[agent] follow-up turn failed, keeping the edits so far:", err instanceof Error ? err.message : err);
+      break;
     }
-    const tokens = { promptTokens: result.usage?.promptTokens ?? 0, completionTokens: result.usage?.completionTokens ?? 0 };
+    if (!result) break;
+    out.promptTokens += result.usage?.promptTokens ?? 0;
+    out.completionTokens += result.usage?.completionTokens ?? 0;
     const edits = result.toolCalls.filter((c) => c.name !== "finish" && c.name !== "undo" && c.name !== "ask_clarification");
-    if (!edits.length) return { actions: [], ...tokens };
+    if (!edits.length) break;
     const check = checkToolCalls(edits, current);
     if (check.errors.length) {
       console.warn("[agent] follow-up edits dropped:", check.errors);
-      return { actions: [], ...tokens };
+      break;
     }
-    return { actions: check.actions.filter(isEdit), ...tokens };
-  } catch (err) {
-    console.warn("[agent] follow-up turn failed, keeping the first edits:", err instanceof Error ? err.message : err);
-    return none;
+    const added = check.actions.filter(isEdit);
+    try {
+      current = added.reduce((s, a) => applyOperation(s, a), current);
+    } catch {
+      break;
+    }
+    out.actions.push(...added);
+    history.push(result.assistantMessage);
+    lastCalls = edits;
+    if (result.toolCalls.some((c) => c.name === "finish")) break;
   }
+  return out;
 }

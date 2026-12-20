@@ -82,10 +82,12 @@ const DESCRIPTIONS: Record<OperationName, string> = {
     "Change a section's layout style: align (left|center|right), padding (sm|md|lg), background (hex, or null to reset to the theme).",
   update_list_item:
     `Change one item of a list prop by 0-based index. If value is an object it is merged into the item, so { price: "Rs 500" } only changes the price. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Lists: ${LISTS}.`,
-  add_list_item: `Append one item to a list prop. value must be a complete item. Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Lists: ${LISTS}.`,
+  add_list_item: `Append ONE item to a list prop. value must be a complete item. To add SEVERAL items, instead call update_section_props once with the complete new list (all existing items + the new ones). Images: https://picsum.photos/seed/<one-word-keyword>/800/600 only (e.g. seed/cake, seed/bread), never invented URLs. Lists: ${LISTS}.`,
   remove_list_item: `Remove one item from a list prop by 0-based index. Lists: ${LISTS}.`,
   rename_site: "Rename the website (the project / business name shown in the editor). Does not change any section text.",
   set_section_hidden: "Hide a section (hidden: true) without deleting it, or show it again (hidden: false). Use for \"hide/chhupa do\" and \"show/dikhao\".",
+  set_site_language:
+    "Set the language the website's content is written in: \"en\" (English) or \"ur\" (Urdu: right-to-left, Urdu fonts). Only when the user asks to switch the website's language; it does not translate existing text.",
   move_section_to: "Move a section to a 0-based position in the page (0 = top). For one step up or down use move_section.",
   set_theme:
     "Change site-wide theme values: primary, secondary, background, text (hex colours), font, radius. Only send what changes. Keep text readable against background.",

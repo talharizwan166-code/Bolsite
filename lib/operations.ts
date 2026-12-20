@@ -7,6 +7,7 @@ import {
   SECTION_PROPS,
   SECTION_TYPES,
   SectionStyleSchema,
+  SITE_LANGUAGES,
   SiteSchema as SiteSchemaZod,
   ThemeSchema,
 } from "@/lib/schema";
@@ -132,6 +133,9 @@ export const RenameSiteArgs = z.object({ name: z.string().trim().min(1).max(80) 
 
 export const SetSectionHiddenArgs = z.object({ sectionId: SectionId, hidden: z.boolean() });
 
+/** Switch the site's content language ("ur" = right-to-left with Urdu fonts). Text is not translated. */
+export const SetSiteLanguageArgs = z.object({ language: z.enum(SITE_LANGUAGES) });
+
 /** Move a section to a 0-based position (drag and drop). */
 export const MoveSectionToArgs = z.object({ sectionId: SectionId, index: ListIndex });
 
@@ -149,6 +153,7 @@ export const OPERATION_ARGS = {
   rename_site: RenameSiteArgs,
   set_section_hidden: SetSectionHiddenArgs,
   move_section_to: MoveSectionToArgs,
+  set_site_language: SetSiteLanguageArgs,
 } as const;
 
 export type OperationName = keyof typeof OPERATION_ARGS;
@@ -169,6 +174,7 @@ export const OperationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("rename_site"), args: RenameSiteArgs }),
   z.object({ op: z.literal("set_section_hidden"), args: SetSectionHiddenArgs }),
   z.object({ op: z.literal("move_section_to"), args: MoveSectionToArgs }),
+  z.object({ op: z.literal("set_site_language"), args: SetSiteLanguageArgs }),
 ]);
 
 export type Operation = z.infer<typeof OperationSchema>;
@@ -246,10 +252,12 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 /* Operations                                                          */
 /* ------------------------------------------------------------------ */
 
-export function createSite(_site: SiteSchema, args: ArgsOf<"create_site">): SiteSchema {
+export function createSite(site: SiteSchema, args: ArgsOf<"create_site">): SiteSchema {
   return {
     id: newSiteId(),
     name: args.name,
+    // A new site keeps the chosen content language (an Urdu project stays Urdu).
+    ...(site.language ? { language: site.language } : {}),
     theme: args.theme,
     sections: args.sections.map((s) => buildSection("create_site", s)),
   };
@@ -359,6 +367,12 @@ export function moveSectionTo(site: SiteSchema, args: ArgsOf<"move_section_to">)
   return { ...site, sections };
 }
 
+export function setSiteLanguage(site: SiteSchema, args: ArgsOf<"set_site_language">): SiteSchema {
+  const { language: _old, ...rest } = site;
+  void _old;
+  return args.language === "en" ? rest : { ...rest, language: args.language };
+}
+
 const HANDLERS: { [N in OperationName]: (site: SiteSchema, args: ArgsOf<N>) => SiteSchema } = {
   create_site: createSite,
   add_section: addSection,
@@ -373,6 +387,7 @@ const HANDLERS: { [N in OperationName]: (site: SiteSchema, args: ArgsOf<N>) => S
   rename_site: renameSite,
   set_section_hidden: setSectionHidden,
   move_section_to: moveSectionTo,
+  set_site_language: setSiteLanguage,
 };
 
 /* ------------------------------------------------------------------ */

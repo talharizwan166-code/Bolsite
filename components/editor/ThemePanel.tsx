@@ -7,6 +7,7 @@ import { FONT_LABEL, FONT_STACK } from "@/lib/fonts";
 import { FONT_KEYS, RADIUS_KEYS } from "@/lib/schema";
 import { useEditorStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import type { Theme } from "@/types/site";
 
 type Palette = { name: string } & Pick<Theme, "primary" | "secondary" | "background" | "text">;
@@ -36,13 +37,49 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Theme tab: palettes, individual colours, font and corner radius. Every change is one undoable set_theme. */
 export function ThemePanel() {
   const theme = useEditorStore((s) => s.site.theme);
+  const language = useEditorStore((s) => s.site.language ?? "en");
+  const t = useT();
   const apply = (args: Partial<Theme>, label: string) => useEditorStore.getState().applyOperations([{ op: "set_theme", args }], label);
   const ratio = contrastRatio(theme.text, theme.background);
 
   return (
     <div className="flex flex-col gap-6 px-4 py-4">
       <section>
-        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Palettes</h3>
+        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("siteLanguage")}</h3>
+        <div role="radiogroup" aria-label={t("siteLanguage")} className="grid grid-cols-2 gap-0.5 rounded-lg border bg-background/60 p-0.5">
+          {(
+            [
+              { value: "en", label: "English" },
+              { value: "ur", label: "اردو Urdu" },
+            ] as const
+          ).map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={language === o.value}
+              onClick={() =>
+                language !== o.value &&
+                useEditorStore
+                  .getState()
+                  .applyOperations([{ op: "set_site_language", args: { language: o.value } }], `Site language: ${o.value === "ur" ? "Urdu" : "English"}`)
+              }
+              className={cn(
+                "rounded-md px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                language === o.value && "bg-secondary text-foreground shadow-sm",
+              )}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          {t("siteLanguageHint")}
+        </p>
+      </section>
+
+      <section>
+        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("palettes")}</h3>
         <div className="grid grid-cols-2 gap-2">
           {PALETTES.map((p) => {
             const active = COLOR_FIELDS.every(({ key }) => same(theme[key], p[key]));
@@ -53,7 +90,7 @@ export function ThemePanel() {
                 aria-pressed={active}
                 onClick={() => apply({ primary: p.primary, secondary: p.secondary, background: p.background, text: p.text }, `Theme: ${p.name} palette`)}
                 className={cn(
-                  "group flex items-center gap-2 rounded-lg border bg-card/50 p-2 text-left text-[12px] transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  "group flex items-center gap-2 rounded-lg border bg-card/50 p-2 text-start text-[12px] transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                   active && "border-brand/60 bg-brand/5",
                 )}
               >
@@ -73,7 +110,7 @@ export function ThemePanel() {
       </section>
 
       <section>
-        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Colours</h3>
+        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("colours")}</h3>
         <div className="grid grid-cols-2 gap-2">
           {COLOR_FIELDS.map(({ key, label }) => (
             <ColorField key={key} label={label} value={theme[key]} onCommit={(hex) => apply({ [key]: hex }, `Theme: ${label.toLowerCase()} ${hex}`)} />
@@ -82,14 +119,14 @@ export function ThemePanel() {
         {ratio < 4.5 && (
           <p className="mt-2 flex items-start gap-1.5 text-[11px] text-amber-600 dark:text-amber-300" role="status">
             <AlertTriangle className="mt-px size-3 shrink-0" aria-hidden />
-            Text and background contrast is low ({ratio.toFixed(1)}:1). Aim for 4.5:1 or more so everyone can read it.
+            {t("lowContrast", { ratio: ratio.toFixed(1) })}
           </p>
         )}
       </section>
 
       <section>
-        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Font</h3>
-        <div role="radiogroup" aria-label="Font" className="flex flex-col gap-1.5">
+        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("font")}</h3>
+        <div role="radiogroup" aria-label={t("font")} className="flex flex-col gap-1.5">
           {FONT_KEYS.map((f) => (
             <button
               key={f}
@@ -98,7 +135,7 @@ export function ThemePanel() {
               aria-checked={theme.font === f}
               onClick={() => apply({ font: f }, `Theme: ${FONT_LABEL[f]} font`)}
               className={cn(
-                "flex items-center justify-between rounded-lg border bg-card/50 px-3 py-2 text-left transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "flex items-center justify-between rounded-lg border bg-card/50 px-3 py-2 text-start transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 theme.font === f && "border-brand/60 bg-brand/5",
               )}
             >
@@ -114,7 +151,7 @@ export function ThemePanel() {
       </section>
 
       <section>
-        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Corners</h3>
+        <h3 className="mb-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t("corners")}</h3>
         <div role="radiogroup" aria-label="Corner radius" className="grid grid-cols-5 gap-1.5">
           {RADIUS_KEYS.map((r) => (
             <button

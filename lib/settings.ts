@@ -12,8 +12,11 @@ import type { VoiceEngine, VoiceLanguage } from "@/lib/voice/audio";
 export type Settings = {
   voiceEngine: VoiceEngine;
   voiceLanguage: VoiceLanguage;
+  /** Language of the editor UI itself (not the website). */
+  uiLanguage: "en" | "ur";
   setVoiceEngine: (engine: VoiceEngine) => void;
   setVoiceLanguage: (lang: VoiceLanguage) => void;
+  setUiLanguage: (lang: "en" | "ur") => void;
 };
 
 export const useSettings = create<Settings>()(
@@ -21,8 +24,10 @@ export const useSettings = create<Settings>()(
     (set) => ({
       voiceEngine: "browser",
       voiceLanguage: "en",
+      uiLanguage: "en",
       setVoiceEngine: (voiceEngine) => set({ voiceEngine }),
       setVoiceLanguage: (voiceLanguage) => set({ voiceLanguage }),
+      setUiLanguage: (uiLanguage) => set({ uiLanguage }),
     }),
     {
       name: "bolsite:settings",
@@ -30,7 +35,7 @@ export const useSettings = create<Settings>()(
       // window.localStorage (not the bare global): Node 26 has its own experimental localStorage that warns during prerender.
       storage: createJSONStorage(() => window.localStorage),
       skipHydration: true,
-      partialize: ({ voiceEngine, voiceLanguage }) => ({ voiceEngine, voiceLanguage }),
+      partialize: ({ voiceEngine, voiceLanguage, uiLanguage }) => ({ voiceEngine, voiceLanguage, uiLanguage }),
     },
   ),
 );

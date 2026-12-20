@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import type { RadiusKey, SectionStyle, Theme } from "@/types/site";
-import { FONT_STACK } from "@/lib/fonts";
+import type { RadiusKey, SectionStyle, SiteLanguage, Theme } from "@/types/site";
+import { FONT_STACK, URDU_BODY_STACK, URDU_HEADING_STACK } from "@/lib/fonts";
 import { readableOn } from "@/lib/color";
 
 const RADIUS_PX: Record<RadiusKey, string> = {
@@ -11,16 +11,21 @@ const RADIUS_PX: Record<RadiusKey, string> = {
   full: "9999px",
 };
 
-/** Theme → CSS variables applied on the renderer root. Every section reads only these. */
-export function themeToCssVars(theme: Theme): CSSProperties {
+/**
+ * Theme → CSS variables applied on the renderer root. Every section reads only these.
+ * Urdu sites swap in the Urdu fonts (the theme font is Latin-only); headings read --site-heading-font.
+ */
+export function themeToCssVars(theme: Theme, language: SiteLanguage = "en"): CSSProperties {
   const radius = RADIUS_PX[theme.radius];
+  const urdu = language === "ur";
   return {
     "--site-primary": theme.primary,
     "--site-primary-fg": readableOn(theme.primary),
     "--site-secondary": theme.secondary,
     "--site-bg": theme.background,
     "--site-text": theme.text,
-    "--site-font": FONT_STACK[theme.font],
+    "--site-font": urdu ? URDU_BODY_STACK : FONT_STACK[theme.font],
+    "--site-heading-font": urdu ? URDU_HEADING_STACK : FONT_STACK[theme.font],
     "--site-radius": radius,
     // Cards and images should never become pills, even when buttons are "full".
     "--site-radius-card": theme.radius === "full" ? "24px" : radius,
@@ -34,9 +39,10 @@ export const PADDING_CLASS: Record<SectionStyle["padding"], string> = {
 };
 
 export const ALIGN_TEXT: Record<SectionStyle["align"], string> = {
-  left: "text-left",
+  // Logical: "left" means the start side, so Urdu (RTL) sites mirror correctly.
+  left: "text-start",
   center: "text-center",
-  right: "text-right",
+  right: "text-end",
 };
 
 export const ALIGN_ITEMS: Record<SectionStyle["align"], string> = {

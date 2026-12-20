@@ -8,6 +8,7 @@ import { FONT_LABEL } from "@/lib/fonts";
 import { useEditorStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { EmptyCanvas } from "./EmptyCanvas";
+import { useT } from "@/lib/i18n";
 import type { DeviceMode } from "@/types/site";
 
 const WIDTH: Record<DeviceMode, number> = { desktop: 1280, mobile: 390 };
@@ -23,6 +24,7 @@ export function PreviewFrame({ device, fullBleed = false }: { device: DeviceMode
   const mobile = device === "mobile";
   const scrollRef = useAutoScrollToNewSection(site.sections.map((s) => s.id).join(","));
   const empty = site.sections.every((s) => s.hidden);
+  const t = useT();
 
   return (
     <div className={cn("canvas-grid flex min-h-0 flex-1 flex-col items-center overflow-hidden", !fullBleed && "p-3 sm:p-6")}>
@@ -76,12 +78,12 @@ export function PreviewFrame({ device, fullBleed = false }: { device: DeviceMode
       <div className={cn("mt-3 flex items-center gap-3 text-[11px] text-muted-foreground tabular-nums", fullBleed && "hidden")}>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/70" />
-          Live preview
+          {t("livePreview")}
         </span>
         <span className="text-muted-foreground/40">•</span>
-        <span>{site.sections.filter((s) => !s.hidden).length} sections</span>
+        <span>{t("sectionsCount", { n: site.sections.filter((s) => !s.hidden).length })}</span>
         <span className="text-muted-foreground/40">•</span>
-        <span>{FONT_LABEL[site.theme.font]}</span>
+        <span>{site.language === "ur" ? "Noto Nastaliq Urdu" : FONT_LABEL[site.theme.font]}</span>
         <span className="text-muted-foreground/40">•</span>
         <span>{WIDTH[device]}px</span>
       </div>
