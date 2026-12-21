@@ -45,6 +45,11 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
             out = [row];
           } else if (state.action === "update") {
             out = rows.filter(visible);
+            // Unique columns (like projects.slug): a clash is Postgres error 23505.
+            const slug = state.payload?.slug;
+            if (slug != null && rows.some((r) => r.slug === slug && !out.includes(r))) {
+              return { data: null, error: { message: "duplicate key value violates unique constraint", code: "23505" } as never };
+            }
             for (const r of out) Object.assign(r, state.payload);
           } else if (state.action === "delete") {
             out = rows.filter(visible);

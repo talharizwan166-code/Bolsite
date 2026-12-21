@@ -20,6 +20,7 @@ test("landing page: hero, demo, sections, footer, and Try it free opens the edit
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /icon\.svg/);
 
   await page.getByRole("link", { name: "Try it free" }).click();
-  await expect(page).toHaveURL(/\/editor$/);
+  // In `next dev` the first visit compiles /editor (and the proxy refreshes the Supabase session): allow time.
+  await expect(page).toHaveURL(/\/editor$/, { timeout: 20_000 });
   expect(errors).toEqual([]);
 });

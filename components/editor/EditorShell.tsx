@@ -19,6 +19,7 @@ import { PreviewFrame } from "./PreviewFrame";
 import { ShortcutsDialog, useShortcutsDialog } from "./ShortcutsDialog";
 import { ExportDialog } from "./ExportDialog";
 import { ConflictDialog } from "./ConflictDialog";
+import { PublishDialog } from "./PublishDialog";
 import { UploadLocalOffer } from "@/components/projects/UploadLocalOffer";
 import { TopBar } from "./TopBar";
 
@@ -32,6 +33,7 @@ export function EditorShell() {
   const [device, setDevice] = useState<DeviceMode>("desktop");
   const [shortcutsOpen, setShortcutsOpen] = useShortcutsDialog();
   const [exportOpen, setExportOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
   // Ctrl/Cmd+E exports (instead of the browser's search-bar shortcut).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -60,7 +62,14 @@ export function EditorShell() {
       lang={ui}
       className={cn("flex h-dvh flex-col overflow-hidden bg-background text-foreground", ui === "ur" && "font-[family-name:var(--font-site-naskh)]")}
     >
-      <TopBar device={device} onDeviceChange={setDevice} onShowShortcuts={() => setShortcutsOpen(true)} onExport={() => setExportOpen(true)} compact={phone} />
+      <TopBar
+        device={device}
+        onDeviceChange={setDevice}
+        onShowShortcuts={() => setShortcutsOpen(true)}
+        onExport={() => setExportOpen(true)}
+        onPublish={() => setPublishOpen(true)}
+        compact={phone}
+      />
       <SignInBanner />
       {phone ? (
         <PhoneLayout />
@@ -74,6 +83,7 @@ export function EditorShell() {
       )}
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <ExportDialog open={exportOpen} onOpenChange={setExportOpen} />
+      <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} />
       <ConflictDialog />
       <UploadLocalOffer />
     </div>

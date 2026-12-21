@@ -14,6 +14,8 @@ export type Interaction = {
 };
 
 export const InteractionContext = createContext<Interaction | null>(null);
+/** false on published pages (/s/[slug]): no editor data-* attributes (data-field, data-section-id…). */
+export const EditorMarksContext = createContext(true);
 /** The id of the section being rendered (set by SiteRenderer around each section). */
 export const SectionIdContext = createContext<string | null>(null);
 

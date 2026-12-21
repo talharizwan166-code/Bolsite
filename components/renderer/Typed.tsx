@@ -1,8 +1,8 @@
 "use client";
 
 import { useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
-import { useFieldState } from "./interaction";
+import { useContext, useEffect, useRef, useState } from "react";
+import { EditorMarksContext, useFieldState } from "./interaction";
 
 /** Length of the shared start of two strings, so a typewriter only retypes what changed. */
 export function commonPrefix(a: string, b: string): number {
@@ -19,6 +19,7 @@ export function commonPrefix(a: string, b: string): number {
 export function Typed({ text, field }: { text: string; field?: string }) {
   const reduceMotion = useReducedMotion();
   const { selected, editing, interaction } = useFieldState(field);
+  const marks = useContext(EditorMarksContext);
   const [shown, setShown] = useState<string | null>(null); // null = full text
   const prev = useRef(text);
 
@@ -48,7 +49,7 @@ export function Typed({ text, field }: { text: string; field?: string }) {
   if (editing && interaction) return <InlineEditor text={text} field={field!} onCommit={interaction.onCommit} onCancel={interaction.onCancel} />;
 
   return (
-    <span data-field={field} data-selected={selected ? "" : undefined}>
+    <span data-field={marks ? field : undefined} data-selected={selected ? "" : undefined}>
       {shown ?? text}
       {shown !== null && <span className="typed-caret" aria-hidden />}
     </span>

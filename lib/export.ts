@@ -1,4 +1,5 @@
 import { picsumSrcSet } from "@/lib/images";
+import { faviconDataUrl, siteDescription as description } from "@/lib/site-meta";
 import type { FontKey, SiteSchema } from "@/types/site";
 
 /**
@@ -48,12 +49,6 @@ export function googleFontsUrl(site: SiteSchema): string {
   return `https://fonts.googleapis.com/css2?${keys.map((k) => `family=${GOOGLE_FONT[k].query}`).join("&")}&display=swap`;
 }
 
-function description(site: SiteSchema): string {
-  const hero = site.sections.find((s) => s.type === "hero" && !s.hidden);
-  const about = site.sections.find((s) => s.type === "about" && !s.hidden);
-  const text = (hero?.props as { subheading?: string } | undefined)?.subheading || (about?.props as { text?: string } | undefined)?.text || site.name;
-  return text.length > 160 ? `${text.slice(0, 157)}…` : text;
-}
 
 /** Preload the above-the-fold hero image so the browser fetches it before parsing the CSS (faster LCP). */
 function heroPreload(site: SiteSchema): string {
@@ -68,11 +63,6 @@ function heroPreload(site: SiteSchema): string {
   return `${preconnect}<link rel="preload" as="image" href="${escapeHtml(url)}"${srcset ? ` imagesrcset="${escapeHtml(srcset)}" imagesizes="(max-width: 768px) 100vw, 50vw"` : ""} fetchpriority="high">\n`;
 }
 
-/** A small dot in the theme colour, inline, so the page needs no favicon file. */
-function faviconDataUrl(color: string): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='${color}'/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
 
 /** Assemble the final document (pure: unit-testable without a browser). */
 export function documentHtml({ site, body, css }: { site: SiteSchema; body: string; css: string }): string {

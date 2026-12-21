@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useMemo, type ComponentType } from "react";
+import { useContext, useMemo, type ComponentType } from "react";
 import type { Section, SectionStyle, SiteSchema } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { PADDING_CLASS, themeToCssVars } from "@/lib/theme";
@@ -16,7 +16,7 @@ import { ContactSection } from "./sections/ContactSection";
 import { FooterSection } from "./sections/FooterSection";
 import { ChangeFlash } from "./ChangeFlash";
 import { SiteLanguageContext, siteText } from "./site-text";
-import { InteractionContext, SectionIdContext, type Interaction } from "./interaction";
+import { EditorMarksContext, InteractionContext, SectionIdContext, type Interaction } from "./interaction";
 
 type SectionComponent = ComponentType<{ props: never; style: SectionStyle }>;
 
@@ -44,8 +44,11 @@ export function SiteRenderer({
   animated = true,
   interaction,
   sectionChrome,
+  editorMarks = true,
 }: {
   site: SiteSchema;
+  /** false on published pages: leave out the editor's data-* attributes. */
+  editorMarks?: boolean;
   className?: string;
   animated?: boolean;
   /** Editor only: selection / inline-editing state (click-to-select). */
@@ -59,6 +62,7 @@ export function SiteRenderer({
 
   return (
     <SiteLanguageContext value={language}>
+    <EditorMarksContext value={editorMarks}>
     <InteractionContext value={interaction ?? null}>
     <div
       data-interactive={interaction ? "" : undefined}
@@ -93,6 +97,7 @@ export function SiteRenderer({
       )}
     </div>
     </InteractionContext>
+    </EditorMarksContext>
     </SiteLanguageContext>
   );
 }
@@ -116,12 +121,13 @@ function SectionBlock({
   const isNav = section.type === "navbar";
   // Compared by value: every edit re-validates the site, so object identity changes even for untouched sections.
   const signature = useMemo(() => JSON.stringify([section.props, section.style]), [section.props, section.style]);
+  const marks = useContext(EditorMarksContext);
 
   return (
     <motion.section
       id={section.type}
-      data-section-id={section.id}
-      data-section-type={section.type}
+      data-section-id={marks ? section.id : undefined}
+      data-section-type={marks ? section.type : undefined}
       data-selected={selected ? "" : undefined}
       layout={reduceMotion ? false : "position"}
       initial={reduceMotion ? false : { opacity: 0, y: 24 }}

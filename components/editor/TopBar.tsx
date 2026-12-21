@@ -3,7 +3,9 @@
 import { Check, Cloud, CloudOff, Download, FilePlus2, FolderOpen, Keyboard, Loader2, Monitor, Moon, Redo2, Rocket, Smartphone, Sun, TriangleAlert, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
+import { useAuthStore } from "@/lib/auth/use-auth";
+import { liveState } from "@/lib/publish-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -35,15 +37,18 @@ type Props = {
   onDeviceChange: (d: DeviceMode) => void;
   onShowShortcuts: () => void;
   onExport: () => void;
+  onPublish: () => void;
   /** Phones: no device toggle (the preview is already full screen) and fewer buttons. */
   compact?: boolean;
 };
 
-export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, compact = false }: Props) {
+export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, onPublish, compact = false }: Props) {
   const canUndo = useEditorStore((s) => s.canUndo);
   const canRedo = useEditorStore((s) => s.canRedo);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
+  // Supabase not configured on this server: publishing is impossible, so the button is disabled.
+  const localOnly = useAuthStore((s) => s.status === "local-only");
   const t = useT();
 
   return (
@@ -52,6 +57,7 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, comp
       <Separator orientation="vertical" className="mx-0.5 h-5!" />
       <ProjectName />
       {!compact && <SaveStatus />}
+      <LiveBadge onClick={onPublish} />
 
       {!compact && (
         <div
@@ -121,9 +127,9 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, comp
             <Download /> <span className={cn(compact && "sr-only")}>{t("export")}</span>
           </Button>
         </Hint>
-        <Hint label={t("publishHint")}>
+        <Hint label={t(localOnly ? "publishLocalOnly" : "publishHint")}>
           <span className="inline-flex">
-            <Button size="sm" className="bg-brand-fill text-brand-foreground hover:bg-brand-fill/85" disabled>
+            <Button size="sm" className="bg-brand-fill text-brand-foreground hover:bg-brand-fill/85" disabled={localOnly} onClick={onPublish} aria-label={t("publish")}>
               <Rocket /> <span className={cn(compact && "sr-only")}>{t("publish")}</span>
             </Button>
           </span>
@@ -174,6 +180,32 @@ function SaveStatus() {
       {view.icon}
       {view.text}
     </span>
+  );
+}
+
+/** "Live" (green) or "Changes not published" (amber) for a published project; nothing otherwise. Opens the Publish dialog. */
+function LiveBadge({ onClick }: { onClick: () => void }) {
+  const publish = useProjectStore((s) => s.project?.publish);
+  const site = useEditorStore((s) => s.site);
+  const state = useMemo(() => liveState(publish, site), [publish, site]);
+  const t = useT();
+  if (state === "unpublished") return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid="live-badge"
+      data-state={state}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        state === "live"
+          ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+          : "border-amber-500/40 text-amber-700 dark:text-amber-300",
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", state === "live" ? "bg-emerald-500" : "bg-amber-500")} aria-hidden />
+      {t(state === "live" ? "liveBadge" : "changesNotPublished")}
+    </button>
   );
 }
 

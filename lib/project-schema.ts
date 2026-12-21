@@ -2,8 +2,18 @@ import { z } from "zod";
 import { SiteSchema as SiteSchemaZod } from "@/lib/schema";
 import type { SiteSchema } from "@/types/site";
 
+/** Publish state of a cloud project (Week 10). Local projects never have one. */
+export type PublishInfo = {
+  /** The reserved public address, kept after unpublishing so republishing reuses it. */
+  slug: string | null;
+  published: boolean;
+  publishedAt: number | null;
+  /** The snapshot visitors see. Compared with the editor's site for "Changes not published". */
+  publishedSite: SiteSchema | null;
+};
+
 /** A saved project, the same shape for both stores (IndexedDB and Supabase). Times are epoch milliseconds. */
-export type Project = { id: string; name: string; site: SiteSchema; createdAt: number; updatedAt: number };
+export type Project = { id: string; name: string; site: SiteSchema; createdAt: number; updatedAt: number; publish?: PublishInfo };
 
 export const ProjectSchema = z.object({
   id: z.string().min(1).max(40),
@@ -11,20 +21,49 @@ export const ProjectSchema = z.object({
   site: SiteSchemaZod,
   createdAt: z.number(),
   updatedAt: z.number(),
+  publish: z
+    .object({
+      slug: z.string().nullable(),
+      published: z.boolean(),
+      publishedAt: z.number().nullable(),
+      publishedSite: SiteSchemaZod.nullable(),
+    })
+    .optional(),
 });
 
 /** A row of public.projects as Supabase returns it (only the columns BolSite reads for the editor). */
-export type ProjectRow = { id: string; name: string; site: unknown; created_at: string; updated_at: string };
-export const PROJECT_COLUMNS = "id, name, site, created_at, updated_at";
+export type ProjectRow = {
+  id: string;
+  name: string;
+  site: unknown;
+  created_at: string;
+  updated_at: string;
+  slug?: string | null;
+  published?: boolean;
+  published_at?: string | null;
+  published_site?: unknown;
+};
+export const PROJECT_COLUMNS = "id, name, site, created_at, updated_at, slug, published, published_at, published_site";
 
 /** Row → Project, validated with Zod. Returns null for a row whose site JSON is not valid (it is skipped, never rendered). */
 export function rowToProject(row: ProjectRow): Project | null {
+  const snapshot = row.published_site == null ? null : SiteSchemaZod.safeParse(row.published_site);
   const parsed = ProjectSchema.safeParse({
     id: row.id,
     name: row.name,
     site: row.site,
     createdAt: Date.parse(row.created_at),
     updatedAt: Date.parse(row.updated_at),
+    publish:
+      row.published === undefined
+        ? undefined
+        : {
+            slug: row.slug ?? null,
+            published: row.published,
+            publishedAt: row.published_at ? Date.parse(row.published_at) : null,
+            // A snapshot that no longer validates counts as "changes not published", never breaks the list.
+            publishedSite: snapshot?.success ? snapshot.data : null,
+          },
   });
   return parsed.success ? (parsed.data as Project) : null;
 }
