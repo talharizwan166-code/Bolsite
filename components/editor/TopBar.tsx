@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CloudOff, Download, FilePlus2, FolderOpen, Keyboard, Loader2, Monitor, Moon, Redo2, Rocket, Smartphone, Sun, Undo2 } from "lucide-react";
+import { Check, Cloud, CloudOff, Download, FilePlus2, FolderOpen, Keyboard, Loader2, Monitor, Moon, Redo2, Rocket, Smartphone, Sun, TriangleAlert, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, type ReactElement } from "react";
@@ -148,19 +148,29 @@ function ThemeToggle() {
   );
 }
 
-/** Auto-save state of the open project (IndexedDB). */
+/** Auto-save state of the open project (IndexedDB, or Supabase when signed in). */
 function SaveStatus() {
   const status = useProjectStore((s) => s.status);
+  const cloud = useProjectStore((s) => s.repo.kind === "cloud");
   const t = useT();
   if (status === "loading") return null;
+  const warn = "text-amber-600 dark:text-amber-300";
   const view = {
-    saved: { icon: <Check className="size-3" />, text: t("saved"), cls: "text-muted-foreground" },
+    saved: { icon: cloud ? <Cloud className="size-3" /> : <Check className="size-3" />, text: t(cloud ? "savedCloud" : "saved"), cls: "text-muted-foreground" },
     saving: { icon: <Loader2 className="size-3 animate-spin" />, text: t("saving"), cls: "text-muted-foreground" },
     unsaved: { icon: <span className="size-1.5 rounded-full bg-amber-500" />, text: t("unsaved"), cls: "text-muted-foreground" },
-    unavailable: { icon: <CloudOff className="size-3" />, text: t("notSaved"), cls: "text-amber-600 dark:text-amber-300" },
+    unavailable: { icon: <CloudOff className="size-3" />, text: t("notSaved"), cls: warn },
+    error: { icon: <CloudOff className="size-3" />, text: t("notSavedOffline"), cls: warn },
+    conflict: { icon: <TriangleAlert className="size-3" />, text: t("changedElsewhere"), cls: warn },
   }[status];
   return (
-    <span className={cn("hidden items-center gap-1.5 text-[11px] whitespace-nowrap md:inline-flex", view.cls)} role="status" data-testid="save-status" data-status={status}>
+    <span
+      className={cn("hidden items-center gap-1.5 text-[11px] whitespace-nowrap md:inline-flex", view.cls)}
+      role="status"
+      data-testid="save-status"
+      data-status={status}
+      data-store={cloud ? "cloud" : "local"}
+    >
       {view.icon}
       {view.text}
     </span>

@@ -3,24 +3,18 @@
 import { createStore, del, entries, get, set, type UseStore } from "idb-keyval";
 import { nanoid } from "nanoid";
 import { z } from "zod";
+import { ProjectSchema, type Project } from "@/lib/project-schema";
 import { SiteSchema as SiteSchemaZod } from "@/lib/schema";
 import type { SiteSchema } from "@/types/site";
 
+export { ProjectSchema, type Project };
+
 /**
- * Projects saved in the browser's IndexedDB (idb-keyval, no server, no account).
+ * Projects saved in the browser's IndexedDB (idb-keyval, no server, no account). Used through LocalRepo
+ * (lib/project-repo.ts); the editor and /projects only talk to the ProjectRepo interface.
  * Every call is wrapped: if storage is blocked (private mode, disabled cookies, quota) the app keeps working
  * in memory and the functions return empty results / false instead of throwing.
  */
-
-export type Project = { id: string; name: string; site: SiteSchema; createdAt: number; updatedAt: number };
-
-export const ProjectSchema = z.object({
-  id: z.string().min(1).max(40),
-  name: z.string().min(1).max(80),
-  site: SiteSchemaZod,
-  createdAt: z.number(),
-  updatedAt: z.number(),
-});
 
 let store: UseStore | null | undefined;
 function db(): UseStore | null {

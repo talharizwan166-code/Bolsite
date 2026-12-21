@@ -25,6 +25,57 @@ test("edits auto-save after 1 s and survive a reload", async ({ page }) => {
   await expect(h1(page)).toHaveText("Saved heading");
 });
 
+const setHeading = (page: Page, heading: string) =>
+  page.evaluate((text) => {
+    type Store = { getState: () => { applyOperations: (ops: unknown[], label?: string) => unknown } };
+    (window as unknown as { __bolsite: Store }).__bolsite
+      .getState()
+      .applyOperations([{ op: "update_section_props", args: { sectionId: "sec_hero01", props: { heading: text } } }], "x");
+  }, heading);
+
+test("logged out, projects stay in this browser (local mode), with no cloud calls", async ({ page }) => {
+  const cloudCalls: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/projects|\/rest\/v1\/projects/.test(r.url())) cloudCalls.push(r.url());
+  });
+  await openEditor(page);
+  await expect(page.getByTestId("save-status")).toHaveAttribute("data-store", "local");
+  await setHeading(page, "Local only");
+  await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved", { timeout: 4000 });
+  await page.goto("/projects");
+  await expect(page.getByRole("list", { name: "My projects" }).locator(":scope > li")).toHaveCount(1);
+  expect(cloudCalls).toEqual([]);
+});
+
+test("a save from another tab shows the conflict dialog: Keep mine overwrites, Reload takes theirs", async ({ context }) => {
+  const a = await context.newPage();
+  await openEditor(a);
+  const url = a.url();
+  const b = await context.newPage();
+  await openEditor(b, url.replace(/^https?:\/\/[^/]+/, ""));
+
+  // Tab A saves first; tab B still has the old version.
+  await setHeading(a, "From tab A");
+  await expect(a.getByTestId("save-status")).toHaveAttribute("data-status", "saved", { timeout: 4000 });
+  await setHeading(b, "From tab B");
+  const dialog = b.getByTestId("conflict-dialog");
+  await expect(dialog).toBeVisible({ timeout: 4000 });
+  await expect(dialog).toContainText("This project was changed in another tab");
+  await expect(b.getByTestId("save-status")).toHaveAttribute("data-status", "conflict");
+
+  await dialog.getByRole("button", { name: "Keep mine" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(b.getByTestId("save-status")).toHaveAttribute("data-status", "saved");
+
+  // Now tab A is behind: its next edit conflicts; Reload shows tab B's version.
+  await setHeading(a, "A again");
+  const dialogA = a.getByTestId("conflict-dialog");
+  await expect(dialogA).toBeVisible({ timeout: 4000 });
+  await dialogA.getByRole("button", { name: "Reload" }).click();
+  await expect(dialogA).toBeHidden();
+  await expect(h1(a)).toHaveText("From tab B");
+});
+
 test("My projects: cards with mini previews, open, duplicate, delete with confirm, export and import .json", async ({ page }) => {
   await openEditor(page);
   // A second, new project.

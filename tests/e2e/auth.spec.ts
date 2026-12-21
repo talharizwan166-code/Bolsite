@@ -23,7 +23,8 @@ test("the login page sends a magic link (mocked) or explains that sign-in is not
   // A bad address is rejected in the page, without calling Supabase.
   await page.getByLabel("Email").fill("not-an-email");
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Enter a valid email address.");
+  // Scoped to main: Next's route announcer is also role="alert".
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Enter a valid email address.");
   expect(otpCalls).toBe(0);
 
   await page.getByLabel("Email").fill("bolsite-e2e@example.com");

@@ -18,6 +18,8 @@ import { LeftPanel } from "./LeftPanel";
 import { PreviewFrame } from "./PreviewFrame";
 import { ShortcutsDialog, useShortcutsDialog } from "./ShortcutsDialog";
 import { ExportDialog } from "./ExportDialog";
+import { ConflictDialog } from "./ConflictDialog";
+import { UploadLocalOffer } from "@/components/projects/UploadLocalOffer";
 import { TopBar } from "./TopBar";
 
 /**
@@ -72,6 +74,8 @@ export function EditorShell() {
       )}
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <ExportDialog open={exportOpen} onOpenChange={setExportOpen} />
+      <ConflictDialog />
+      <UploadLocalOffer />
     </div>
   );
 }

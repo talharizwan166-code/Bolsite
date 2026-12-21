@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { signOut, useAuth } from "@/lib/auth/use-auth";
 import { useT } from "@/lib/i18n";
+import { saveNow } from "@/lib/use-project-sync";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,6 +55,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           size="sm"
           className="justify-start"
           onClick={async () => {
+            await saveNow(); // flush a pending cloud save while the session still exists
             await signOut();
             toast.success(t("signedOut"));
             router.refresh();
