@@ -41,7 +41,8 @@ export default async function PublishedSiteImage({ params }: { params: Promise<{
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 28 }}>
           <div style={{ width: 28, height: 28, borderRadius: 14, background: theme.primary }} />
-          <div style={{ opacity: 0.7 }}>/s/{slug}</div>
+          {/* One text node: next/og requires display:flex on any div with more than one child. */}
+          <div style={{ opacity: 0.7 }}>{`/s/${slug}`}</div>
         </div>
       </div>
     ),

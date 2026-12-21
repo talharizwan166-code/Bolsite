@@ -1,47 +1,13 @@
 import { createContext, useContext } from "react";
 import type { SiteLanguage } from "@/types/site";
+import { SITE_TEXT, type SiteText } from "./site-words";
 
-/** Fixed words the renderer adds around the user's content (eyebrows, form labels), per site language. */
-const SITE_TEXT = {
-  en: {
-    menu: "Menu",
-    reviews: "Reviews",
-    fiveStars: "5 stars",
-    aboutUs: "About us",
-    contact: "Contact",
-    email: "Email",
-    phone: "Phone",
-    address: "Address",
-    yourName: "Your name",
-    message: "How can we help?",
-    send: "Send message",
-    empty: "This site has no sections yet.",
-  },
-  ur: {
-    menu: "مینو",
-    reviews: "آراء",
-    fiveStars: "پانچ ستارے",
-    aboutUs: "ہمارے بارے میں",
-    contact: "رابطہ",
-    email: "ای میل",
-    phone: "فون",
-    address: "پتہ",
-    yourName: "آپ کا نام",
-    message: "ہم آپ کی کیا مدد کر سکتے ہیں؟",
-    send: "پیغام بھیجیں",
-    empty: "اس ویب سائٹ میں ابھی کوئی حصہ نہیں۔",
-  },
-} satisfies Record<SiteLanguage, Record<string, string>>;
-
-export type SiteText = (typeof SITE_TEXT)["en"];
+/** Editor (client) access to the site words through context. Server code imports ./site-words directly. */
+export { siteText, type SiteText } from "./site-words";
 
 export const SiteLanguageContext = createContext<SiteLanguage>("en");
 
-/** The fixed renderer words in the current site's language. */
+/** The fixed renderer words in the current site language. */
 export function useSiteText(): SiteText {
   return SITE_TEXT[useContext(SiteLanguageContext)];
-}
-
-export function siteText(language: SiteLanguage): SiteText {
-  return SITE_TEXT[language];
 }

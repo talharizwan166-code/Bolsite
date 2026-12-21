@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 import { ALIGN_TEXT } from "@/lib/theme";
 import { Container, SiteImage, muted } from "../primitives";
 import { Typed } from "../Typed";
-import { useSiteText } from "../site-text";
+import type { SiteText } from "../site-words";
 
-export function AboutSection({ props, style }: { props: PropsOf<"about">; style: SectionStyle }) {
-  const t = useSiteText();
+export function AboutSection({ props, style, text }: { props: PropsOf<"about">; style: SectionStyle; text: SiteText }) {
+  const t = text;
   const hasImage = Boolean(props.imageUrl);
   return (
     <Container className={cn("grid items-center gap-10 @3xl:gap-16", hasImage && "@3xl:grid-cols-2")}>

@@ -36,3 +36,32 @@ First run was 85 / 96 / 96 / 100; what it took:
 
 Reproduce: export a site, put the file in a `public/` folder of the dev server (or any static server), run
 `npx lighthouse http://localhost:3000/<file>.html --only-categories=performance,accessibility,best-practices,seo`.
+
+# Lighthouse: published page /s/[slug] (Prompt 10.1)
+
+The sample bakery published by a test account, production build (`next start`), Lighthouse 12, 2026-12-21.
+This machine measured slower than on 2026-12-20: the **landing page itself scored 84 / 84** on mobile in the same
+session (91–93 the day before), with a CPU benchmark index of ~750–980.
+
+| Run | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+|-----|-------------|---------------|----------------|-----|-----|-----|-----|
+| Mobile #1 | 84 | 100 | 100 | 100 | 3.2 s | 380 ms | 0 |
+| Mobile #2 | 81 | 100 | 100 | 100 | 3.5 s | 400 ms | 0 |
+| Mobile #3 | 77 | 100 | 100 | 100 | 3.3 s | 590 ms | 0 |
+| Desktop preset | 96 | 100 | 100 | 100 | 1.4 s | 30 ms | 0 |
+| (same session) landing page, mobile | 84 | | | | 1.1 s | 630 ms | |
+
+**Mobile is below the 90 target on this machine.** First run was 78 / 98 / 100 / 100 (desktop 88). What it took to get here:
+- Published sites have their **own root layout** (`app/s/[slug]/layout.tsx`): no theme switcher, toasts or tooltips, and
+  `<html lang dir>` from the site. The BolSite app moved to the `(app)` route group; `app/global-not-found.tsx` serves 404s.
+- The page renders `StaticSite` as **Server Components**: no framer-motion; only the typing text and contact form are
+  client islands (Typed no longer imports framer-motion).
+- Hero image preloaded with `fetchpriority=high`, preconnects to Picsum and its CDN, `width`/`height` on images, `<main>` landmark.
+
+What is left: React still hydrates the whole document (~0.65 s of script on a 4× slowed CPU), and the hero photo comes
+from Picsum through a cross-origin redirect (LCP 3.2–3.5 s). Serving images through Next's image optimizer would fix the
+second but uses Vercel's limited free image quota, so it was not done. On a machine where the landing page scores 91–93,
+expect the published page around the high 80s.
+
+Reproduce: publish a site, `npm run build && npx next start -p 3200`, then
+`npx lighthouse http://localhost:3200/s/<slug> --only-categories=performance,accessibility,best-practices,seo`.

@@ -1,10 +1,10 @@
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { Container, SectionTitle, muted } from "../primitives";
 import { Typed } from "../Typed";
-import { useSiteText } from "../site-text";
+import type { SiteText } from "../site-words";
 
-export function MenuSection({ props, style }: { props: PropsOf<"menu">; style: SectionStyle }) {
-  const t = useSiteText();
+export function MenuSection({ props, style, text }: { props: PropsOf<"menu">; style: SectionStyle; text: SiteText }) {
+  const t = text;
   return (
     <Container>
       <SectionTitle align={style.align} eyebrow={t.menu}>

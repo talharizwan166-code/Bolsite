@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { SiteRenderer } from "@/components/renderer/SiteRenderer";
+import { preconnect, preload } from "react-dom";
+import { picsumSrcSet } from "@/lib/images";
+import type { SiteSchema as Site } from "@/types/site";
+import { PublishedMarks } from "@/components/renderer/PublishedMarks";
+import { StaticSite } from "@/components/renderer/StaticSite";
 import { getPublishedSite } from "@/lib/server/published-site";
 import { faviconDataUrl, siteDescription } from "@/lib/site-meta";
 
@@ -65,6 +69,27 @@ export default async function PublishedSitePage({ params }: Props) {
   const { slug } = await params;
   const published = await load(slug);
   if (!published) notFound();
+  preloadHero(published.site);
   // lang/dir are on the site root (SiteRenderer), so Urdu sites read right-to-left with Urdu fonts.
-  return <SiteRenderer site={published.site} animated={false} editorMarks={false} className="flex-1" />;
+  return (
+    <main className="flex flex-1 flex-col">
+      {/* Server-rendered: only the small client islands (typing text, contact form) hydrate. */}
+      <PublishedMarks>
+        <StaticSite site={published.site} className="flex-1" />
+      </PublishedMarks>
+    </main>
+  );
+}
+
+/** Start the hero image (usually the Largest Contentful Paint) before the CSS and JS. */
+function preloadHero(site: Site) {
+  const hero = site.sections.find((s) => s.type === "hero" && !s.hidden);
+  const url = (hero?.props as { imageUrl?: string } | undefined)?.imageUrl;
+  if (!url) return;
+  if (url.startsWith("https://picsum.photos/")) {
+    preconnect("https://picsum.photos");
+    preconnect("https://fastly.picsum.photos"); // picsum redirects to its CDN
+  }
+  const srcSet = picsumSrcSet(url);
+  preload(url, { as: "image", fetchPriority: "high", imageSrcSet: srcSet, imageSizes: srcSet ? "(max-width: 768px) 100vw, 50vw" : undefined });
 }

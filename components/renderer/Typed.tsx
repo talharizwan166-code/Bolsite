@@ -1,8 +1,21 @@
 "use client";
 
-import { useReducedMotion } from "framer-motion";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { EditorMarksContext, useFieldState } from "./interaction";
+
+/**
+ * prefers-reduced-motion, without framer-motion: Typed is a client island on published pages, and importing
+ * framer there would ship ~200 KB of JavaScript for a feature that only runs in the editor.
+ */
+const REDUCED = "(prefers-reduced-motion: reduce)";
+function subscribeReduced(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
+}
 
 /** Length of the shared start of two strings, so a typewriter only retypes what changed. */
 export function commonPrefix(a: string, b: string): number {

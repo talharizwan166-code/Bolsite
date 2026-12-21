@@ -4,14 +4,12 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { siteFontVariables } from "@/lib/fonts";
-import "./globals.css";
+import { SITE_URL } from "@/lib/site-url";
+import "../globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-/** Public origin for absolute URLs (Open Graph). Vercel sets VERCEL_PROJECT_PRODUCTION_URL; locally it is localhost. */
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL
-  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -35,7 +33,8 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** Root layout of the BolSite app (landing, editor, login, projects). Published sites have their own: app/s/[slug]/layout.tsx. */
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // next-themes sets the "dark"/"light" class before paint; suppressHydrationWarning covers that one attribute.
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${siteFontVariables} h-full antialiased`}>

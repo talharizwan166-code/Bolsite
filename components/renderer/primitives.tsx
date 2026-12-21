@@ -78,10 +78,14 @@ export function SiteImage({
   sizes?: string;
 }) {
   const srcSet = picsumSrcSet(src);
+  // Picsum URLs end in /<width>/<height>: give the browser the aspect ratio up front (no layout shift).
+  const size = /\/(\d{2,4})\/(\d{2,4})(?:[?#].*)?$/.exec(src);
   return (
     <img
       src={src}
       srcSet={srcSet}
+      width={size ? Number(size[1]) : undefined}
+      height={size ? Number(size[2]) : undefined}
       sizes={srcSet ? sizes : undefined}
       alt={alt}
       loading={priority ? "eager" : "lazy"}

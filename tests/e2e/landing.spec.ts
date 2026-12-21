@@ -17,7 +17,7 @@ test("landing page: hero, demo, sections, footer, and Try it free opens the edit
 
   // Metadata: OG image + icon.
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /icon\.svg/);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /\/icon[^/]*\.svg/); // in a route group Next serves it with a hash: /icon-xxxx.svg
 
   await page.getByRole("link", { name: "Try it free" }).click();
   // In `next dev` the first visit compiles /editor (and the proxy refreshes the Supabase session): allow time.
