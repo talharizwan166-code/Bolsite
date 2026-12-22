@@ -51,6 +51,8 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, onPu
   // Supabase not configured on this server: publishing is impossible, so the button is disabled.
   const localOnly = useAuthStore((s) => s.status === "local-only");
   const t = useT();
+  // Actions on the open project wait until it has loaded (otherwise they would act on the placeholder site).
+  const loadingProject = useProjectStore((s) => s.status === "loading");
 
   return (
     <header className="relative z-10 flex h-13 shrink-0 items-center gap-2 border-b bg-sidebar px-3 sm:gap-3 sm:px-4">
@@ -103,6 +105,7 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, onPu
             variant="ghost"
             size="icon-sm"
             aria-label={t("newSite")}
+            disabled={loadingProject}
             onClick={() => void newProject()}
           >
             <FilePlus2 />
@@ -125,13 +128,13 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, onPu
         )}
         <Separator orientation="vertical" className="mx-1 hidden h-5! sm:block" />
         <Hint label={`${t("exportHint")} (Ctrl+E)`}>
-          <Button variant="outline" size="sm" onClick={onExport} aria-label={t("export")}>
+          <Button variant="outline" size="sm" onClick={onExport} aria-label={t("export")} disabled={loadingProject}>
             <Download /> <span className={cn(compact && "sr-only")}>{t("export")}</span>
           </Button>
         </Hint>
         <Hint label={t(localOnly ? "publishLocalOnly" : "publishHint")}>
           <span className="inline-flex">
-            <Button size="sm" className="bg-brand-fill text-brand-foreground hover:bg-brand-fill/85" disabled={localOnly} onClick={onPublish} aria-label={t("publish")}>
+            <Button size="sm" className="bg-brand-fill text-brand-foreground hover:bg-brand-fill/85" disabled={localOnly || loadingProject} onClick={onPublish} aria-label={t("publish")}>
               <Rocket /> <span className={cn(compact && "sr-only")}>{t("publish")}</span>
             </Button>
           </span>

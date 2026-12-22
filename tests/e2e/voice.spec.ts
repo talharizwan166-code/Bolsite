@@ -12,6 +12,9 @@ async function installFakeSpeech(page: Page, mode: FakeMode) {
     let instances = 0;
     class FakeRecognition {
       private n = ++instances;
+      constructor() {
+        (window as unknown as { __recognizers: number }).__recognizers = instances;
+      }
       lang = "";
       continuous = false;
       interimResults = false;
@@ -76,6 +79,8 @@ async function installFakeSpeech(page: Page, mode: FakeMode) {
 async function openEditor(page: Page) {
   await page.goto("/editor");
   await page.waitForLoadState("networkidle");
+  // Editing (and push-to-talk) starts once the saved project is open; the save status appears then.
+  await expect(page.getByTestId("save-status")).toBeVisible();
 }
 
 test("hold Space, speak, release: the transcript is sent to the agent and applied", async ({ page }) => {
@@ -271,6 +276,9 @@ async function sendsAfterSpaceHold(page: Page, mode: FakeMode, holdMs: number) {
   await openEditor(page);
   await page.keyboard.down("Space");
   await page.waitForTimeout(holdMs);
+  // "early-end": keep holding until the browser really ended the first session and the hook restarted it.
+  // (Timers can fire late on a busy machine; releasing first would test a different scenario.)
+  if (mode === "early-end") await page.waitForFunction(() => (window as unknown as { __recognizers?: number }).__recognizers === 2);
   await page.keyboard.up("Space");
   return sent;
 }

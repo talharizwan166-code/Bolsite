@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Mic, Palette, Rows3 } from "lucide-react";
+import { BarChart3, Loader2, Mic, Palette, Rows3 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MicButton } from "@/components/voice/MicButton";
 import { VoiceSettings } from "@/components/voice/VoiceSettings";
@@ -13,9 +13,10 @@ import { cn } from "@/lib/utils";
 import { CommandPanel } from "./CommandPanel";
 import { SectionsPanel } from "./SectionsPanel";
 import { ThemePanel } from "./ThemePanel";
+import { StatsPanel } from "./stats/StatsPanel";
 
 /**
- * The editor's left panel: Voice (log + timeline + command box), Sections (reorder, hide) and Theme tabs.
+ * The editor's left panel: Voice (log + timeline + command box), Sections (reorder, hide), Theme and Stats tabs.
  * The pipeline status and the mic sit below the tabs so push-to-talk works whichever tab is open.
  * `showMic={false}` on phones, where the mic is a floating button instead (only one MicButton may be mounted).
  */
@@ -39,18 +40,19 @@ export function LeftPanel({ showMic = true, className }: { showMic?: boolean; cl
             <TabsTrigger value="theme" className="px-2.5 text-[12px]">
               <Palette /> {t("tabTheme")}
             </TabsTrigger>
+            <TabsTrigger value="stats" className="px-2 text-[12px]" aria-label={t("tabStats")} title={t("tabStats")}>
+              <BarChart3 />
+            </TabsTrigger>
           </TabsList>
           <div className="flex items-center gap-1">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap",
-                thinking
-                  ? "border-brand/30 bg-brand/10 text-brand"
-                  : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300",
+            {/* A dot, not a pill: four tabs + the voice settings button must fit in 320-360 px. Text for screen readers / tooltip. */}
+            <span role="status" title={thinking ? t("thinking") : t("ready")} className="grid size-6 place-items-center" data-testid="agent-state">
+              {thinking ? (
+                <Loader2 className="size-3.5 animate-spin text-brand" aria-hidden />
+              ) : (
+                <span className="size-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px] shadow-emerald-500/20" aria-hidden />
               )}
-            >
-              {thinking && <Loader2 className="size-2.5 animate-spin" aria-hidden />}
-              {thinking ? t("thinking") : t("ready")}
+              <span className="sr-only">{thinking ? t("thinking") : t("ready")}</span>
             </span>
             <VoiceSettings />
           </div>
@@ -63,6 +65,9 @@ export function LeftPanel({ showMic = true, className }: { showMic?: boolean; cl
         </TabsContent>
         <TabsContent value="theme" className="thin-scroll min-h-0 overflow-y-auto">
           <ThemePanel />
+        </TabsContent>
+        <TabsContent value="stats" className="thin-scroll min-h-0 overflow-y-auto">
+          <StatsPanel />
         </TabsContent>
       </Tabs>
       <VoiceStatus />

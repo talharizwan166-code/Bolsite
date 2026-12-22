@@ -7,6 +7,7 @@ import { picsumSrcSet } from "@/lib/images";
 import type { SiteSchema as Site } from "@/types/site";
 import { PublishedMarks } from "@/components/renderer/PublishedMarks";
 import { StaticSite } from "@/components/renderer/StaticSite";
+import { ViewBeacon } from "@/components/renderer/ViewBeacon";
 import { getPublishedSite } from "@/lib/server/published-site";
 import { faviconDataUrl, siteDescription } from "@/lib/site-meta";
 
@@ -82,6 +83,7 @@ export default async function PublishedSitePage({ params, searchParams }: Props 
       <PublishedMarks formEndpoint={`/api/public/sites/${slug}/submissions`}>
         <StaticSite site={published.site} className="flex-1" />
       </PublishedMarks>
+      <ViewBeacon slug={slug} />
     </main>
   );
 }

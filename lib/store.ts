@@ -167,8 +167,5 @@ useEditorStore.subscribe((state, prev) => {
   if (selection !== state.selection || editing !== state.editing) useEditorStore.setState({ selection, editing: editing?.field ? editing : null });
 });
 
-// Dev-only console hook for poking at the store before the agent is wired up:
-//   __bolsite.getState().applyOperations([{ op: "set_theme", args: { primary: "#2563EB" } }])
-if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
-  (window as unknown as { __bolsite: typeof useEditorStore }).__bolsite = useEditorStore;
-}
+// Dev-only console hook `window.__bolsite` (= this store) is set by use-project-sync once a project is open,
+// so edits made through it can never be overwritten by the project that is still loading.

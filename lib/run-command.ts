@@ -2,6 +2,7 @@
 
 import { useEditorStore } from "@/lib/store";
 import { sendCommand, type AgentOutcome } from "@/lib/use-agent";
+import { projectReady } from "@/lib/use-project-sync";
 import { usePipeline } from "@/lib/voice/pipeline";
 
 export const MAX_COMMAND_LENGTH = 500;
@@ -22,6 +23,8 @@ export async function runCommand(command: string, { spoken = false } = {}): Prom
   if (spoken) pipeline.mark("thinking");
   else pipeline.begin("typed", "thinking");
   store.setPendingCommand(text);
+  // Spoken right after opening the editor: wait until the saved project is open, or it would replace this edit.
+  await projectReady();
   const outcome = await sendCommand(text);
   useEditorStore.getState().setPendingCommand(null);
   if (outcome === "skipped") pipeline.cancel();

@@ -103,6 +103,9 @@ function open(project: Project, repo: ProjectRepo, stored: boolean) {
   clearTimer();
   useProjectStore.getState().set({ status: stored ? "saved" : "unavailable" });
   setUrl(stored ? project.id : null);
+  // Dev-only console/e2e hook, exposed only once a project is open (edits before that would be overwritten):
+  //   __bolsite.getState().applyOperations([{ op: "set_theme", args: { primary: "#2563EB" } }])
+  if (process.env.NODE_ENV === "development") (window as unknown as { __bolsite: typeof useEditorStore }).__bolsite = useEditorStore;
 }
 
 async function createAndOpen(repo: ProjectRepo, site: SiteSchema) {
@@ -129,6 +132,19 @@ export async function reloadFromStore() {
 
 /** Conflict → "Keep mine": overwrite the stored copy with this tab's version. */
 export const keepMine = () => saveNow({ force: true });
+
+/** Resolves once a project is open (not "loading"). Commands wait for it, so the loading project cannot replace their edits. */
+export function projectReady(): Promise<void> {
+  if (useProjectStore.getState().status !== "loading") return Promise.resolve();
+  return new Promise((resolve) => {
+    const off = useProjectStore.subscribe((s) => {
+      if (s.status !== "loading") {
+        off();
+        resolve();
+      }
+    });
+  });
+}
 
 /** Concurrent boots share one run (React StrictMode mounts effects twice in development). */
 let booting: Promise<void> | null = null;

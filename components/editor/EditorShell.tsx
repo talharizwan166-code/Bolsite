@@ -10,7 +10,7 @@ import { useSettings } from "@/lib/settings";
 import { useEditorStore } from "@/lib/store";
 import { useHistoryShortcuts } from "@/lib/use-history-shortcuts";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { useProjectSync } from "@/lib/use-project-sync";
+import { useProjectStore, useProjectSync } from "@/lib/use-project-sync";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { DeviceMode } from "@/types/site";
@@ -39,7 +39,7 @@ export function EditorShell() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "e") {
         e.preventDefault();
-        setExportOpen(true);
+        if (useProjectStore.getState().status !== "loading") setExportOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -50,6 +50,8 @@ export function EditorShell() {
   const ui = useSettings((s) => s.uiLanguage);
   useHistoryShortcuts();
   useProjectSync();
+  // Until the saved project is open, editing is blocked: anything done now would be replaced by the project.
+  const loadingProject = useProjectStore((s) => s.status === "loading");
   // Load saved preferences after mount (skipHydration keeps SSR and first render identical).
   useEffect(() => {
     void useSettings.persist.rehydrate();
@@ -72,9 +74,11 @@ export function EditorShell() {
       />
       <SignInBanner />
       {phone ? (
-        <PhoneLayout />
+        <div className="flex min-h-0 flex-1 flex-col" inert={loadingProject} aria-busy={loadingProject}>
+          <PhoneLayout />
+        </div>
       ) : (
-        <div className="flex min-h-0 flex-1">
+        <div className={cn("flex min-h-0 flex-1", loadingProject && "opacity-70 transition-opacity")} inert={loadingProject} aria-busy={loadingProject} data-testid="editor-body">
           <LeftPanel className="w-[320px] shrink-0 border-r lg:w-[360px]" />
           <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Site preview">
             <PreviewFrame device={device} />
