@@ -50,6 +50,10 @@ export class AIError extends Error {
     super(message);
     this.name = "AIError";
   }
+  /** What the browser may see. Configuration details (variable names, setup hints) stay in the server log in production. */
+  get publicMessage(): string {
+    return this.message;
+  }
 }
 
 /** The provider is rate limiting us (HTTP 429). `retryAfterSeconds` comes from the Retry-After header when present. */
@@ -70,6 +74,9 @@ export class AIConfigError extends AIError {
   constructor(message: string) {
     super(message, 500);
     this.name = "AIConfigError";
+  }
+  override get publicMessage(): string {
+    return process.env.NODE_ENV === "production" ? "The AI service is not set up on this server yet." : this.message;
   }
 }
 

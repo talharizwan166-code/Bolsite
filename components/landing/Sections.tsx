@@ -179,7 +179,10 @@ export function SiteFooter() {
           <a href={PORTFOLIO} className="font-medium text-foreground underline-offset-4 hover:underline" target="_blank" rel="noopener">
             Talha Rizwan
           </a>{" "}
-          · <a href={PORTFOLIO} className="underline-offset-4 hover:underline" target="_blank" rel="noopener">talharizwan.dev</a>
+          · <a href={PORTFOLIO} className="underline-offset-4 hover:underline" target="_blank" rel="noopener">talharizwan.dev</a> ·{" "}
+          <Link href="/privacy" className="underline-offset-4 hover:underline">
+            Privacy
+          </Link>
         </p>
       </div>
     </footer>

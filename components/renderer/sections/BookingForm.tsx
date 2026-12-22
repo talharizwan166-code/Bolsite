@@ -42,8 +42,13 @@ export function BookingForm({ sectionId, services, openingHours, slotMinutes, te
   const honeypot = useRef<HTMLInputElement>(null);
 
   const dates = useMemo(() => (now ? upcomingDates(now).filter((d) => openingHours[weekdayOf(d)]) : []), [now, openingHours]);
-  const day = date && dates.includes(date) ? date : (dates[0] ?? null);
   const svc = services[Math.min(service, services.length - 1)];
+  // Default: the first day that still has a start time left (in the evening, today is over: start with tomorrow).
+  const firstOpenDay = useMemo(
+    () => (svc ? dates.find((d) => generateSlots({ hours: openingHours, date: d, slotMinutes, durationMin: svc.durationMin, now }).length > 0) : undefined),
+    [dates, svc, openingHours, slotMinutes, now],
+  );
+  const day = date && dates.includes(date) ? date : (firstOpenDay ?? dates[0] ?? null);
   const live = mode === "published" && endpoint;
 
   useEffect(() => {

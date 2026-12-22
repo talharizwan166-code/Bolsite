@@ -10,7 +10,9 @@
     "test": "vitest run",
     "validate": "vitest run tests/schema.test.ts",
     "e2e": "playwright test",
-    "eval:commands": "vitest run --config vitest.live.config.mts"
+    "eval:commands": "vitest run --config vitest.live.config.mts",
+    "check:secrets": "node scripts/scan-bundle-secrets.mjs",
+    "check:rls": "node scripts/security-rls.live.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

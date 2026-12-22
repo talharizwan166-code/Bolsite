@@ -1,5 +1,10 @@
 import { AIError, RateLimitError, transcribeAudio } from "@/lib/ai";
 import { audioExtension, isAcceptedAudioType, MAX_AUDIO_BYTES, WHISPER_LANGUAGES } from "@/lib/voice/audio";
+import { clientIp, hashIp } from "@/lib/server/ip";
+import { createLimiter, tooManyRequests } from "@/lib/server/rate-limit";
+
+/** Public (the editor works without an account): per-IP limit so one client cannot use up the Whisper quota. */
+const perMinute = createLimiter({ limit: 20, windowMs: 60_000 });
 
 /**
  * POST /api/transcribe (multipart/form-data)
@@ -12,6 +17,7 @@ const fail = (status: number, error: string, extra: Record<string, unknown> = {}
   Response.json({ error, ...extra }, { status });
 
 export async function POST(request: Request) {
+  if (!perMinute(hashIp(clientIp(request.headers), "transcribe"))) return tooManyRequests("Too many recordings in a minute. Wait a moment and try again.", 60);
   // Cheap early reject before buffering a huge body.
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_AUDIO_BYTES + 64_000) return fail(413, "Recording is too large (max 10 MB).");
@@ -48,7 +54,7 @@ export async function POST(request: Request) {
     }
     if (err instanceof AIError) {
       console.error("[transcribe] AI error:", err.message);
-      return fail(err.status, err.message);
+      return fail(err.status, err.publicMessage);
     }
     console.error("[transcribe] unexpected:", err);
     return fail(500, "Something went wrong while transcribing. Try again.");

@@ -127,7 +127,12 @@ export function LoginForm({ next, providers, error }: Props) {
           <Link href="/editor" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ms-2")}>
             <ArrowLeft className="[&:dir(rtl)]:rotate-180" /> {t("continueLocal")}
           </Link>
-          <p className="mt-1 text-xs text-muted-foreground">{t("localNote")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("localNote")}{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+              Privacy
+            </Link>
+          </p>
         </div>
       </main>
     </div>

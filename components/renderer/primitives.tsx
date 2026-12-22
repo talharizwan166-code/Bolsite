@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { SectionStyle } from "@/types/site";
 import { ALIGN_TEXT } from "@/lib/theme";
 import { picsumSrcSet } from "@/lib/images";
+import { isSafeImageUrl } from "@/lib/safe-url";
 
 /** Shared max-width wrapper so every section lines up on the same grid. */
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
@@ -77,6 +78,7 @@ export function SiteImage({
   priority?: boolean;
   sizes?: string;
 }) {
+  if (!isSafeImageUrl(src)) return null; // https only (see lib/safe-url.ts)
   const srcSet = picsumSrcSet(src);
   // Picsum URLs end in /<width>/<height>: give the browser the aspect ratio up front (no layout shift).
   const size = /\/(\d{2,4})\/(\d{2,4})(?:[?#].*)?$/.exec(src);

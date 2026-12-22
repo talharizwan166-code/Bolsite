@@ -1,3 +1,4 @@
+import { safeHref } from "@/lib/safe-url";
 import type { PropsOf, SectionStyle } from "@/types/site";
 import { cn } from "@/lib/utils";
 import { Container, muted } from "../primitives";
@@ -25,7 +26,7 @@ export function FooterSection({ props, style }: { props: PropsOf<"footer">; styl
         {props.links.length > 0 && (
           <nav className="flex flex-wrap gap-5 font-medium">
             {props.links.map((l, i) => (
-              <a key={i} href={l.href} className="opacity-75 transition-opacity hover:opacity-100">
+              <a key={i} href={safeHref(l.href)} className="opacity-75 transition-opacity hover:opacity-100">
                 <Typed text={l.label} field={`links.${i}.label`} />
               </a>
             ))}

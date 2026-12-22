@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeHref, isSafeImageUrl } from "@/lib/safe-url";
 
 /* ------------------------------------------------------------------ */
 /* Primitives                                                          */
@@ -22,10 +23,11 @@ export const RadiusKey = z.enum(RADIUS_KEYS);
 
 const Link = z.object({
   label: z.string().min(1).max(40),
-  href: z.string().min(1).max(300),
+  // No javascript:/data: links: published sites run on BolSite's own domain (lib/safe-url.ts).
+  href: z.string().min(1).max(300).refine(isSafeHref, "Links must be http(s), mailto:, tel:, #section or /path"),
 });
 
-const ImageUrl = z.url().max(1000);
+const ImageUrl = z.url().max(1000).refine(isSafeImageUrl, "Images must be https URLs");
 const ShortText = z.string().min(1).max(120);
 const LongText = z.string().min(1).max(1200);
 

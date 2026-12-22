@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * A tiny in-memory fixed-window limiter for cheap public reads (booking slots, page-view beacons).
+ * A tiny in-memory fixed-window limiter (AI routes, booking slots, page-view beacons).
  * Per server instance only: on Vercel each warm function has its own memory, so this is a speed bump against
  * one noisy client, not a hard global limit. Writes that matter (submissions) count rows in the database instead.
  */
@@ -20,4 +20,12 @@ export function createLimiter({ limit, windowMs, maxKeys = 5000 }: { limit: numb
     entry.count++;
     return entry.count <= limit;
   };
+}
+
+/** A 429 answer in the shape the editor already understands (code "rate_limited", retryAfter in seconds). */
+export function tooManyRequests(message: string, retryAfterSeconds: number): Response {
+  return Response.json(
+    { error: message, code: "rate_limited", retryAfter: retryAfterSeconds },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds), "Cache-Control": "no-store" } },
+  );
 }

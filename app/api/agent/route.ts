@@ -2,6 +2,8 @@ import { z } from "zod";
 import { AIError, RateLimitError } from "@/lib/ai";
 import { AgentRejectedError, runAgent } from "@/lib/agent";
 import { SiteSchema } from "@/lib/schema";
+import { clientIp, hashIp } from "@/lib/server/ip";
+import { createLimiter, tooManyRequests } from "@/lib/server/rate-limit";
 
 /** POST /api/agent: { command, site, selection?, lastEditedSectionId?, history } → { operations, message } | { error } */
 
@@ -18,10 +20,21 @@ const BodySchema = z.object({
     .default([]),
 });
 
+/**
+ * Anyone can use the editor without an account, so this route is public: per-IP limits stop one client from
+ * using up the shared Groq quota (free tier: ~100 commands a day). Per server instance (in memory).
+ */
+const perMinute = createLimiter({ limit: 12, windowMs: 60_000 });
+const perDay = createLimiter({ limit: 150, windowMs: 24 * 60 * 60_000 });
+
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) =>
   Response.json({ error, ...extra }, { status });
 
 export async function POST(request: Request) {
+  const who = hashIp(clientIp(request.headers), "agent");
+  if (!perMinute(who)) return tooManyRequests("Too many commands in a minute. Wait a moment and try again.", 60);
+  if (!perDay(who)) return tooManyRequests("You have reached today's limit of AI commands. Try again tomorrow.", 3600);
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return fail(413, "Request is too large");
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return fail(413, "Request is too large");
 
@@ -52,7 +65,7 @@ export async function POST(request: Request) {
     }
     if (err instanceof AIError) {
       console.error("[agent] AI error:", err.message);
-      return fail(err.status, err.message);
+      return fail(err.status, err.publicMessage);
     }
     console.error("[agent] unexpected:", err);
     return fail(500, "Something went wrong on the server. Try again.");

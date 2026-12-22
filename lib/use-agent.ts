@@ -76,7 +76,7 @@ export async function sendCommand(command: string): Promise<AgentOutcome> {
 
 /** A user-facing message: server errors are already plain sentences; anything unexpected gets a generic line. */
 function friendly(status: number, message: string): string {
-  if (status >= 500 && !/GROQ_API_KEY|AI|server/i.test(message)) return "Something went wrong on the server. Please try again.";
+  if (status >= 500 && !/\bAI\b|server/i.test(message)) return "Something went wrong on the server. Please try again.";
   return message.length > 160 ? `${message.slice(0, 157)}…` : message;
 }
 
