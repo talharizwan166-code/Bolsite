@@ -55,6 +55,8 @@ export const LIST_KEYS: Record<SectionType, readonly string[]> = {
   about: [],
   contact: [],
   footer: ["links"],
+  whatsapp: [],
+  booking: ["services"],
 };
 
 /** Style used when a new section does not specify one. */
@@ -68,6 +70,8 @@ const DEFAULT_STYLE: Record<SectionType, SectionStyle> = {
   about: { align: "left", padding: "lg" },
   contact: { align: "center", padding: "lg" },
   footer: { align: "center", padding: "md" },
+  whatsapp: { align: "center", padding: "md" },
+  booking: { align: "center", padding: "lg" },
 };
 
 /* ------------------------------------------------------------------ */
@@ -141,6 +145,9 @@ export const SetSiteLanguageArgs = z.object({ language: z.enum(SITE_LANGUAGES) }
 /** Move a section to a 0-based position (drag and drop). */
 export const MoveSectionToArgs = z.object({ sectionId: SectionId, index: ListIndex });
 
+/** Turn online ordering on/off for EVERY item of a menu ("menu se order lene ka option do"). */
+export const SetMenuOrderingArgs = z.object({ sectionId: SectionId, orderable: z.boolean() });
+
 export const OPERATION_ARGS = {
   create_site: CreateSiteArgs,
   add_section: AddSectionArgs,
@@ -157,6 +164,7 @@ export const OPERATION_ARGS = {
   move_section_to: MoveSectionToArgs,
   set_site_language: SetSiteLanguageArgs,
   duplicate_section: DuplicateSectionArgs,
+  set_menu_ordering: SetMenuOrderingArgs,
 } as const;
 
 export type OperationName = keyof typeof OPERATION_ARGS;
@@ -179,6 +187,7 @@ export const OperationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("move_section_to"), args: MoveSectionToArgs }),
   z.object({ op: z.literal("set_site_language"), args: SetSiteLanguageArgs }),
   z.object({ op: z.literal("duplicate_section"), args: DuplicateSectionArgs }),
+  z.object({ op: z.literal("set_menu_ordering"), args: SetMenuOrderingArgs }),
 ]);
 
 export type Operation = z.infer<typeof OperationSchema>;
@@ -380,6 +389,19 @@ export function duplicateSection(site: SiteSchema, args: ArgsOf<"duplicate_secti
   return { ...site, sections };
 }
 
+export function setMenuOrdering(site: SiteSchema, args: ArgsOf<"set_menu_ordering">): SiteSchema {
+  const index = findIndex(site, "set_menu_ordering", args.sectionId);
+  const section = site.sections[index];
+  if (section.type !== "menu") throw new OperationError("set_menu_ordering", `Section ${args.sectionId} is a ${section.type}, not a menu`);
+  const items = section.props.items.map(({ orderable: _old, ...item }) => {
+    void _old;
+    return args.orderable ? { ...item, orderable: true } : item;
+  });
+  const sections = site.sections.slice();
+  sections[index] = { ...section, props: { ...section.props, items } };
+  return { ...site, sections };
+}
+
 export function setSiteLanguage(site: SiteSchema, args: ArgsOf<"set_site_language">): SiteSchema {
   const { language: _old, ...rest } = site;
   void _old;
@@ -402,6 +424,7 @@ const HANDLERS: { [N in OperationName]: (site: SiteSchema, args: ArgsOf<N>) => S
   move_section_to: moveSectionTo,
   set_site_language: setSiteLanguage,
   duplicate_section: duplicateSection,
+  set_menu_ordering: setMenuOrdering,
 };
 
 /* ------------------------------------------------------------------ */

@@ -159,3 +159,65 @@ describe("POST /api/public/sites/[slug]/submissions", () => {
     expect(arr.status).toBe(400);
   });
 });
+
+describe("orders and bookings (Prompt 12.1)", () => {
+  const hours = { open: "10:00", close: "20:00" };
+  const shop = {
+    ...sampleSite,
+    sections: [
+      { id: "sec_menu1", type: "menu", style: { align: "center", padding: "lg" }, props: { title: "Menu", items: [
+        { name: "Chocolate cake", description: "", price: "Rs 1,200", orderable: true },
+        { name: "Chai", description: "", price: "Rs 150", orderable: true },
+        { name: "Not for sale", description: "", price: "Rs 99" },
+      ] } },
+      { id: "sec_book1", type: "booking", style: { align: "center", padding: "lg" }, props: {
+        title: "Book", services: [{ name: "Haircut", durationMin: 30, price: "Rs 800" }, { name: "Colour", durationMin: 90 }],
+        openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours }, slotMinutes: 30,
+      } },
+    ],
+  };
+  // A Karachi date a few days ahead, so every slot is in the future.
+  const day = new Date(Date.now() + 3 * 86_400_000 + 5 * 3_600_000).toISOString().slice(0, 10);
+  const person = { name: "Ali", phone: "0300 1112223", _ts: Date.now() - 10_000 };
+
+  beforeEach(() => {
+    fake.data.projects[0].published_site = shop;
+  });
+
+  it("prices an order on the server from the published menu (the browser's prices are ignored)", async () => {
+    const res = await post("sugar-bakery", { kind: "order", section: "sec_menu1", items: [{ index: 0, qty: 1 }, { index: 1, qty: 2 }], pickup: true, total: 1, price: "Rs 1", ...person });
+    expect(await res.json()).toEqual({ ok: true });
+    expect(fake.data.submissions[0]).toMatchObject({
+      kind: "order",
+      data: { name: "Ali", phone: "0300 1112223", pickup: true, section: "sec_menu1", total: 1500, currency: "Rs", items: [
+        { name: "Chocolate cake", qty: 1, lineTotal: 1200 },
+        { name: "Chai", qty: 2, lineTotal: 300 },
+      ] },
+    });
+  });
+
+  it("refuses orders for items that are not orderable, unknown menus, or delivery without an address", async () => {
+    expect((await post("sugar-bakery", { kind: "order", section: "sec_menu1", items: [{ index: 2, qty: 1 }], pickup: true, ...person })).status).toBe(422);
+    expect((await post("sugar-bakery", { kind: "order", section: "nope", items: [{ index: 0, qty: 1 }], pickup: true, ...person })).status).toBe(422);
+    const noAddress = await post("sugar-bakery", { kind: "order", section: "sec_menu1", items: [{ index: 0, qty: 1 }], pickup: false, ...person });
+    expect(noAddress.status).toBe(400);
+    expect(fake.data.submissions).toHaveLength(0);
+  });
+
+  it("books a free future slot and stores the service details", async () => {
+    const res = await post("sugar-bakery", { kind: "booking", section: "sec_book1", service: 0, date: day, time: "11:00", ...person });
+    expect(await res.json()).toEqual({ ok: true });
+    expect(fake.data.submissions[0].data).toEqual({ name: "Ali", phone: "0300 1112223", section: "sec_book1", service: "Haircut", durationMin: 30, price: "Rs 800", date: day, time: "11:00" });
+  });
+
+  it("refuses a slot that is taken (or overlaps), outside hours, or too far ahead; a cancelled booking frees it", async () => {
+    expect((await post("sugar-bakery", { kind: "booking", section: "sec_book1", service: 1, date: day, time: "10:30", ...person })).status).toBe(200); // 10:30-12:00
+    const taken = await post("sugar-bakery", { kind: "booking", section: "sec_book1", service: 0, date: day, time: "11:30", ...person }, { ip: "198.51.100.1" });
+    expect(taken.status).toBe(409);
+    expect(await taken.json()).toEqual({ ok: false, error: "slotTaken" });
+    expect((await post("sugar-bakery", { kind: "booking", section: "sec_book1", service: 0, date: day, time: "19:45", ...person }, { ip: "198.51.100.2" })).status).toBe(409);
+    expect((await post("sugar-bakery", { kind: "booking", section: "sec_book1", service: 0, date: "2099-01-01", time: "11:00", ...person }, { ip: "198.51.100.3" })).status).toBe(409);
+    fake.data.submissions[0].status = "cancelled";
+    expect((await post("sugar-bakery", { kind: "booking", section: "sec_book1", service: 0, date: day, time: "11:30", ...person }, { ip: "198.51.100.4" })).status).toBe(200);
+  });
+});

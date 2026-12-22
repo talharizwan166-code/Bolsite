@@ -22,6 +22,8 @@ import {
   filterItems,
   projectsIn,
   removeItem,
+  bookingDays,
+  previewOf,
   senderOf,
   setSubmissionStatus,
   unreadCount,
@@ -34,8 +36,9 @@ import { useSettings } from "@/lib/settings";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { refreshUnread, useInboxLive } from "@/lib/use-inbox-live";
 import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/order";
 import { EmailSettingsDialog } from "./EmailSettingsDialog";
-import { InboxDetail } from "./InboxDetail";
+import { InboxDetail, formatBookingDay } from "./InboxDetail";
 import { KIND_LABEL, STATUS_LABEL, StatusPill, formatWhen } from "./inbox-ui";
 
 /** /inbox: every submission from the owner's published sites, newest first, with filters and a detail panel. */
@@ -189,9 +192,21 @@ export function InboxPage() {
               <Centered>{t("inboxNoMatch")}</Centered>
             ) : (
               <ul className="min-h-0 flex-1 overflow-y-auto" data-testid="inbox-list">
-                {visible.map((item) => (
-                  <ListRow key={item.id} item={item} active={item.id === selectedId} onOpen={() => open(item)} ui={ui} />
-                ))}
+                {filter.kind === "booking"
+                  ? // Bookings as a simple day list: by booked day, then time.
+                    bookingDays(visible).map((day) => (
+                      <li key={day.date} data-testid="booking-day">
+                        <h3 className="sticky top-0 z-10 border-b bg-sidebar/95 px-4 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur">
+                          {formatBookingDay(day.date, ui)}
+                        </h3>
+                        <ul>
+                          {day.items.map((item) => (
+                            <ListRow key={item.id} item={item} active={item.id === selectedId} onOpen={() => open(item)} ui={ui} />
+                          ))}
+                        </ul>
+                      </li>
+                    ))
+                  : visible.map((item) => <ListRow key={item.id} item={item} active={item.id === selectedId} onOpen={() => open(item)} ui={ui} />)}
               </ul>
             )}
           </section>
@@ -264,7 +279,7 @@ function ListRow({ item, active, onOpen, ui }: { item: InboxItem; active: boolea
           <time className="shrink-0 text-[11px] text-muted-foreground">{formatWhen(item.createdAt, ui)}</time>
         </span>
         <span className="line-clamp-2 text-[13px] text-muted-foreground" dir="auto">
-          {s.message || s.email || s.phone}
+          {previewOf(item, formatMoney)}
         </span>
         <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <span className="truncate" dir="auto">

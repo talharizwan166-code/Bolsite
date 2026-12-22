@@ -52,6 +52,64 @@ export function senderOf(item: InboxItem) {
   return { name: text(d.name).trim() || "—", email: text(d.email).trim(), phone: text(d.phone).trim(), message: text(d.message).trim() };
 }
 
+/** One line for the list: the message, or "2 × Cake, 1 × Tea · Rs 1,350", or "Haircut · 2026-12-24 10:30". */
+export function previewOf(item: InboxItem, money: (amount: number, currency: string) => string): string {
+  const o = orderOf(item);
+  if (o) return `${o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")} · ${money(o.total, o.currency)}`;
+  const b = bookingOf(item);
+  if (b) return `${b.service} · ${b.date} ${b.time}`;
+  const s = senderOf(item);
+  return s.message || s.email || s.phone;
+}
+
+export type OrderView = { items: { name: string; qty: number; lineTotal: number }[]; total: number; currency: string; pickup: boolean; address: string; note: string };
+export type BookingView = { service: string; durationMin: number; price: string; date: string; time: string; note: string };
+
+export function orderOf(item: InboxItem): OrderView | null {
+  if (item.kind !== "order") return null;
+  const d = item.data;
+  const items = Array.isArray(d.items) ? (d.items as Record<string, unknown>[]) : [];
+  return {
+    items: items.map((i) => ({ name: text(i.name), qty: Number(i.qty) || 0, lineTotal: Number(i.lineTotal) || 0 })),
+    total: Number(d.total) || 0,
+    currency: text(d.currency) || "Rs",
+    pickup: d.pickup === true,
+    address: text(d.address),
+    note: text(d.note),
+  };
+}
+
+export function bookingOf(item: InboxItem): BookingView | null {
+  if (item.kind !== "booking") return null;
+  const d = item.data;
+  return { service: text(d.service), durationMin: Number(d.durationMin) || 0, price: text(d.price), date: text(d.date), time: text(d.time), note: text(d.note) };
+}
+
+/** Bookings grouped by the booked day ("YYYY-MM-DD"), days and times in order. */
+export function bookingDays(items: InboxItem[]): { date: string; items: InboxItem[] }[] {
+  const byDay = new Map<string, InboxItem[]>();
+  for (const i of items) {
+    const b = bookingOf(i);
+    if (!b) continue;
+    byDay.set(b.date, [...(byDay.get(b.date) ?? []), i]);
+  }
+  return [...byDay]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, list]) => ({ date, items: list.sort((x, y) => (bookingOf(x)?.time ?? "").localeCompare(bookingOf(y)?.time ?? "")) }));
+}
+
+/** The WhatsApp message to the customer after the owner confirms or cancels a booking (or confirms an order). */
+export function customerMessage(item: InboxItem, status: "confirmed" | "cancelled"): string {
+  const name = senderOf(item).name;
+  const b = bookingOf(item);
+  if (b) {
+    return status === "confirmed"
+      ? `Hi ${name}, your booking for ${b.service} on ${b.date} at ${b.time} with ${item.projectName} is confirmed. See you then!`
+      : `Hi ${name}, sorry, we have to cancel your booking for ${b.service} on ${b.date} at ${b.time} with ${item.projectName}. Please book another time.`;
+  }
+  return status === "confirmed" ? `Hi ${name}, your order from ${item.projectName} is confirmed. Thank you!` : `Hi ${name}, sorry, we cannot take your order from ${item.projectName} right now.`;
+}
+
 function haystack(item: InboxItem): string {
   return [item.projectName, JSON.stringify(item.data)].join(" ").toLowerCase();
 }

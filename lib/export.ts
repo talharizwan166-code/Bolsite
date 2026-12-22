@@ -108,6 +108,6 @@ export async function buildExportHtml(site: SiteSchema, { formEndpoint = null }:
     import("@/lib/export-css"),
   ]);
   // editorMarks false = rendered as a real site (no editor attributes; the form is a working form, not the editor's dummy).
-  const body = cleanMarkup(renderToStaticMarkup(createElement(SiteRenderer, { site, animated: false, editorMarks: false, formEndpoint })));
+  const body = cleanMarkup(renderToStaticMarkup(createElement(SiteRenderer, { site, animated: false, editorMarks: false, formEndpoint, staticExport: true })));
   return documentHtml({ site, body, css: extractCss(body) });
 }

@@ -33,7 +33,41 @@ export const ContactSchema = z
 export type ContactData = z.infer<typeof ContactSchema>;
 
 /** Why a submission was refused, as a short code the form turns into words in the site's language. */
-export type SubmissionError = "invalid" | "emailOrPhone" | "rateLimited" | "notPublished" | "server";
+export type SubmissionError = "invalid" | "emailOrPhone" | "rateLimited" | "notPublished" | "server" | "slotTaken" | "unavailable";
 
-/** Kind → schema. Order and booking are added in Prompt 12.1. */
-export const SCHEMAS: Partial<Record<SubmissionKind, z.ZodType>> = { contact: ContactSchema };
+const PHONE = /^[+\d][\d\s()-]{5,29}$/;
+const SectionRef = z.string().trim().min(1).max(32);
+/** Accepts true/"true"/"1"/"on" (form fields) as true. */
+const Flag = z.union([z.boolean(), z.string()]).transform((v) => v === true || v === "true" || v === "1" || v === "on");
+
+/**
+ * An order as the browser sends it: WHICH items and how many. Prices and the total are NEVER taken from the
+ * browser: the server prices the order from the published menu (lib/order.ts priceOrder).
+ */
+export const OrderRequestSchema = z
+  .object({
+    section: SectionRef,
+    items: z.array(z.object({ index: z.number().int().min(0).max(29), qty: z.number().int().min(1).max(50) })).min(1).max(30),
+    name: trimmed(80).min(1, "name"),
+    phone: trimmed(30).regex(PHONE, "phone"),
+    pickup: Flag,
+    address: optionalText(300),
+    note: optionalText(500),
+  })
+  .refine((o) => o.pickup || o.address, { message: "address", path: ["address"] });
+export type OrderRequest = z.infer<typeof OrderRequestSchema>;
+
+/** A booking request: which service, date and start time (checked again on the server against free slots). */
+export const BookingRequestSchema = z.object({
+  section: SectionRef,
+  service: z.coerce.number().int().min(0).max(19),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date"),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "time"),
+  name: trimmed(80).min(1, "name"),
+  phone: trimmed(30).regex(PHONE, "phone"),
+  note: optionalText(500),
+});
+export type BookingRequest = z.infer<typeof BookingRequestSchema>;
+
+/** Kind → schema of what the browser sends. */
+export const SCHEMAS: Record<SubmissionKind, z.ZodType> = { contact: ContactSchema, order: OrderRequestSchema, booking: BookingRequestSchema };

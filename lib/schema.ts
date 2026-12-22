@@ -76,7 +76,15 @@ export const FeaturesProps = z.object({
 export const MenuProps = z.object({
   title: ShortText,
   items: z
-    .array(z.object({ name: ShortText, description: z.string().max(300), price: z.string().min(1).max(30) }))
+    .array(
+      z.object({
+        name: ShortText,
+        description: z.string().max(300),
+        price: z.string().min(1).max(30),
+        /** Visitors of the published site can add it to an order (Prompt 12.1). */
+        orderable: z.boolean().optional(),
+      }),
+    )
     .max(30),
 });
 
@@ -109,6 +117,42 @@ export const FooterProps = z.object({
   links: z.array(Link).max(8),
 });
 
+/** International phone number for wa.me links: "+" then 8-15 digits (e.g. +923001234567). */
+export const InternationalPhone = z.string().regex(/^\+[1-9]\d{7,14}$/, "Use international format, e.g. +923001234567");
+export const WHATSAPP_DISPLAYS = ["floating", "banner"] as const;
+
+/**
+ * WhatsApp chat button. display "floating" = round button fixed to the bottom corner (bottom-left on Urdu/RTL sites),
+ * "banner" = a strip in the page. (The build doc calls this prop `style`; it is `display` here so it cannot be
+ * confused with the section's own style object.)
+ */
+export const WhatsAppProps = z.object({
+  phone: InternationalPhone,
+  message: z.string().max(500),
+  label: z.string().min(1).max(60),
+  display: z.enum(WHATSAPP_DISPLAYS),
+});
+
+const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use 24-hour HH:MM, e.g. 10:00 or 20:30");
+const DayHours = z
+  .object({ open: ClockTime, close: ClockTime })
+  .refine((h) => h.open < h.close, { message: "close must be after open" })
+  .nullable();
+
+/** Opening hours per weekday; null = closed that day. */
+export const OpeningHoursSchema = z.object({ mon: DayHours, tue: DayHours, wed: DayHours, thu: DayHours, fri: DayHours, sat: DayHours, sun: DayHours });
+
+export const BookingProps = z.object({
+  title: ShortText,
+  services: z
+    .array(z.object({ name: ShortText, durationMin: z.number().int().min(5).max(480), price: z.string().min(1).max(30).optional() }))
+    .min(1)
+    .max(20),
+  openingHours: OpeningHoursSchema,
+  /** Minutes between possible start times (e.g. 30 → 10:00, 10:30, 11:00…). */
+  slotMinutes: z.number().int().min(5).max(240),
+});
+
 /** Map of section type → its props schema. Used by operations to validate partial updates. */
 export const SECTION_PROPS = {
   navbar: NavbarProps,
@@ -120,6 +164,8 @@ export const SECTION_PROPS = {
   about: AboutProps,
   contact: ContactProps,
   footer: FooterProps,
+  whatsapp: WhatsAppProps,
+  booking: BookingProps,
 } as const;
 
 export const SECTION_TYPES = Object.keys(SECTION_PROPS) as (keyof typeof SECTION_PROPS)[];
@@ -137,6 +183,8 @@ export const SectionSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("about"), props: AboutProps }),
   z.object({ ...base, type: z.literal("contact"), props: ContactProps }),
   z.object({ ...base, type: z.literal("footer"), props: FooterProps }),
+  z.object({ ...base, type: z.literal("whatsapp"), props: WhatsAppProps }),
+  z.object({ ...base, type: z.literal("booking"), props: BookingProps }),
 ]);
 
 /* ------------------------------------------------------------------ */

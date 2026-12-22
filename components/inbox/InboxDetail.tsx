@@ -1,15 +1,20 @@
 "use client";
 
-import { ArrowLeft, Check, Inbox, Mail, MessageCircle, ShieldAlert, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarCheck, CalendarX, Check, Inbox, Mail, MessageCircle, ShieldAlert, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { senderOf, type InboxItem, type SubmissionStatus } from "@/lib/inbox";
+import { bookingOf, customerMessage, orderOf, senderOf, type InboxItem, type SubmissionStatus } from "@/lib/inbox";
+import { formatMoney } from "@/lib/order";
 import { useT, type UIKey } from "@/lib/i18n";
 import { waLink } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { KIND_LABEL, StatusPill, formatWhen } from "./inbox-ui";
 
 /** Fields shown as sender details or hidden (spam-check fields); everything else is listed generically. */
-const KNOWN = new Set(["name", "email", "phone", "message", "kind", "company", "_ts"]);
+const KNOWN = new Set([
+  "name", "email", "phone", "message", "kind", "company", "_ts",
+  // orders and bookings are shown in their own blocks
+  "items", "total", "currency", "pickup", "address", "note", "section", "service", "durationMin", "price", "date", "time",
+]);
 
 type Props = {
   item: InboxItem;
@@ -29,7 +34,11 @@ export function InboxDetail({ item, onStatus, onDelete, onBack, ui }: Props) {
     : null;
   const whatsapp = waLink(s.phone, t("waGreeting", { name: s.name, site: item.projectName }));
   const extra = Object.entries(item.data).filter(([k, v]) => !KNOWN.has(k) && (typeof v === "string" || typeof v === "number"));
-  const filed = item.status === "done" || item.status === "spam";
+  const filed = item.status === "done" || item.status === "spam" || item.status === "cancelled";
+  const order = orderOf(item);
+  const booking = bookingOf(item);
+  // After Confirm / Cancel: a ready WhatsApp message to the customer.
+  const notify = item.status === "confirmed" || item.status === "cancelled" ? waLink(s.phone, customerMessage(item, item.status)) : null;
 
   const rows: [UIKey, string, string | null][] = [
     ["fieldName", s.name, null],
@@ -80,6 +89,48 @@ export function InboxDetail({ item, onStatus, onDelete, onBack, ui }: Props) {
             </div>
           ))}
         </dl>
+        {order && (
+          <div className="mt-5 rounded-xl border bg-card px-4 py-3 text-sm" data-testid="inbox-order">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t("orderItems")}</p>
+            <ul className="grid gap-1.5">
+              {order.items.map((i, n) => (
+                <li key={n} className="flex gap-3">
+                  <span className="w-8 shrink-0 tabular-nums text-muted-foreground">{i.qty} ×</span>
+                  <span className="min-w-0 flex-1 break-words" dir="auto">{i.name}</span>
+                  <span className="tabular-nums" dir="ltr">{formatMoney(i.lineTotal, order.currency)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex justify-between border-t pt-2 font-semibold">
+              <span>{t("orderTotal")}</span>
+              <span className="tabular-nums" dir="ltr" data-testid="inbox-order-total">{formatMoney(order.total, order.currency)}</span>
+            </p>
+            <p className="mt-3 text-muted-foreground">
+              {t("fulfilment")}: <span className="text-foreground" dir="auto">{order.pickup ? t("pickupLabel") : t("deliveryTo", { address: order.address })}</span>
+            </p>
+            {order.note && <p className="mt-1 text-muted-foreground">{t("fieldNote")}: <span className="text-foreground" dir="auto">{order.note}</span></p>}
+          </div>
+        )}
+        {booking && (
+          <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border bg-card px-4 py-3 text-sm" data-testid="inbox-booking">
+            <dt className="text-muted-foreground">{t("bookingService")}</dt>
+            <dd dir="auto">
+              {booking.service}
+              {booking.durationMin ? ` · ${t("minutesShort", { n: booking.durationMin })}` : ""}
+              {booking.price ? ` · ${booking.price}` : ""}
+            </dd>
+            <dt className="text-muted-foreground">{t("bookingWhen")}</dt>
+            <dd className="font-semibold">
+              {formatBookingDay(booking.date, ui)} · <span dir="ltr">{booking.time}</span>
+            </dd>
+            {booking.note && (
+              <>
+                <dt className="text-muted-foreground">{t("fieldNote")}</dt>
+                <dd dir="auto">{booking.note}</dd>
+              </>
+            )}
+          </dl>
+        )}
         {s.message && (
           <p className="mt-5 rounded-xl border bg-card px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap break-words" dir="auto" data-testid="inbox-message">
             {s.message}
@@ -93,12 +144,27 @@ export function InboxDetail({ item, onStatus, onDelete, onBack, ui }: Props) {
             <Mail /> {t("replyEmail")}
           </a>
         )}
-        {whatsapp && (
+        {notify && (
+          <a href={notify} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm" })} data-testid="notify-customer">
+            <MessageCircle /> {t("notifyCustomer")}
+          </a>
+        )}
+        {whatsapp && !notify && (
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <MessageCircle /> {t("replyWhatsApp")}
           </a>
         )}
         <span className="ms-auto flex flex-wrap gap-1">
+          {booking && item.status !== "confirmed" && item.status !== "cancelled" && (
+            <Button variant="ghost" size="sm" onClick={() => onStatus("confirmed")}>
+              <CalendarCheck /> {t("confirmBooking")}
+            </Button>
+          )}
+          {booking && item.status !== "cancelled" && (
+            <Button variant="ghost" size="sm" onClick={() => onStatus("cancelled")}>
+              <CalendarX /> {t("cancelBooking")}
+            </Button>
+          )}
           {filed ? (
             <Button variant="ghost" size="sm" onClick={() => onStatus("read")}>
               <Inbox /> {t("backToInbox")}
@@ -120,4 +186,10 @@ export function InboxDetail({ item, onStatus, onDelete, onBack, ui }: Props) {
       </footer>
     </article>
   );
+}
+
+/** "Thursday, 24 December" for a booked calendar date (formatted in UTC so the day never shifts). */
+export function formatBookingDay(date: string, ui: "en" | "ur"): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  return new Intl.DateTimeFormat(ui === "ur" ? "ur-PK" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 }

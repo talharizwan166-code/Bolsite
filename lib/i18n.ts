@@ -275,6 +275,18 @@ const en = {
   settingFailed: "Could not save the setting.",
   backToEditor: "Editor",
   refresh: "Refresh",
+  orderItems: "Items",
+  orderTotal: "Total",
+  fulfilment: "Pickup or delivery",
+  pickupLabel: "Pickup",
+  deliveryTo: "Delivery to {address}",
+  fieldNote: "Note",
+  bookingService: "Service",
+  bookingWhen: "When",
+  confirmBooking: "Confirm",
+  cancelBooking: "Cancel booking",
+  notifyCustomer: "Tell the customer on WhatsApp",
+  minutesShort: "{n} min",
 };
 
 export type UIKey = keyof typeof en;
@@ -532,6 +544,18 @@ const ur: Record<UIKey, string> = {
   settingFailed: "ترتیب محفوظ نہیں ہو سکی۔",
   backToEditor: "ایڈیٹر",
   refresh: "تازہ کریں",
+  orderItems: "اشیاء",
+  orderTotal: "کل",
+  fulfilment: "خود لینا یا پہنچانا",
+  pickupLabel: "خود لے جائیں گے",
+  deliveryTo: "{address} پر پہنچانا",
+  fieldNote: "نوٹ",
+  bookingService: "سروس",
+  bookingWhen: "وقت",
+  confirmBooking: "تصدیق کریں",
+  cancelBooking: "بکنگ منسوخ کریں",
+  notifyCustomer: "گاہک کو واٹس ایپ پر بتائیں",
+  minutesShort: "{n} منٹ",
 };
 
 const UI = { en, ur } as const;

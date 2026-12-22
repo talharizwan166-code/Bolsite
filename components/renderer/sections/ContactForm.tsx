@@ -19,6 +19,8 @@ const ERROR_TEXT: Record<SubmissionError, keyof SiteText> = {
   rateLimited: "errorRateLimited",
   notPublished: "errorNotPublished",
   server: "errorServer",
+  slotTaken: "errorSlotTaken",
+  unavailable: "errorUnavailable",
 };
 
 type State = { status: "idle" | "sending" | "sent" } | { status: "error"; error: SubmissionError };

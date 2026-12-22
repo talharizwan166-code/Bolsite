@@ -21,6 +21,8 @@ export const EditorMarksContext = createContext(true);
  * Published pages and exports of published projects set it to the public submissions API.
  */
 export const FormEndpointContext = createContext<string | null>(null);
+/** true while rendering the exported HTML file (no JavaScript there: interactive parts fall back to links). */
+export const ExportContext = createContext(false);
 /** The id of the section being rendered (set by SiteRenderer around each section). */
 export const SectionIdContext = createContext<string | null>(null);
 

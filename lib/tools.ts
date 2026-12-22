@@ -56,6 +56,12 @@ export function propsSignature(type: SectionType): string {
 
 /** One line per section type; sent once in the system prompt (not in every tool description) to save tokens. */
 export const SECTION_PROPS_DOC = SECTION_TYPES.map((t) => `- ${propsSignature(t)}`).join("\n");
+/** How to use the WhatsApp, ordering and booking features (Prompt 12.1); sent once after the section props. */
+export const BUSINESS_NOTES = [
+  `- WhatsApp button ("add a WhatsApp button with 0300 1234567", "whatsapp ka button lagao"): add_section type "whatsapp" { phone: the number in international format, e.g. "+923001234567" (Pakistan: 0300… → +92300…), message: a short greeting the visitor sends, in the site language, label: a short call to action, display: "floating" (default, round button in the corner) or "banner" }.`,
+  `- Online orders from the menu ("menu se order lene ka option do", "let customers order"): set_menu_ordering { sectionId: the menu, orderable: true }. For a single item use update_list_item { orderable: true }.`,
+  `- Bookings ("add a booking section for haircuts, 30 minutes, 10am to 8pm"): add_section type "booking" { title, services: [{ name, durationMin, price? }], openingHours: { mon, tue, wed, thu, fri, sat, sun: { open: "HH:MM", close: "HH:MM" } or null if closed }, slotMinutes }. 24-hour times ("10:00", "20:00"). No days given = open every day. slotMinutes = the shortest service duration unless the user says otherwise.`,
+].join("\n");
 const SEE_PROPS = "Props per section type are listed under \"Section props\" in the system prompt.";
 
 const LISTS = SECTION_TYPES.filter((t) => LIST_KEYS[t].length)
@@ -89,6 +95,8 @@ const DESCRIPTIONS: Record<OperationName, string> = {
   duplicate_section: "Insert an exact copy of a section right after it (it gets a new id).",
   set_site_language:
     "Set the language the website's content is written in: \"en\" (English) or \"ur\" (Urdu: right-to-left, Urdu fonts). Only when the user asks to switch the website's language; it does not translate existing text.",
+  set_menu_ordering:
+    "Turn online ordering on (orderable: true) or off for EVERY item of a menu section at once. Use for \"let customers order\", \"menu se order lene ka option do\", \"online orders band karo\".",
   move_section_to: "Move a section to a 0-based position in the page (0 = top). For one step up or down use move_section.",
   set_theme:
     "Change site-wide theme values: primary, secondary, background, text (hex colours), font, radius. Only send what changes. Keep text readable against background.",

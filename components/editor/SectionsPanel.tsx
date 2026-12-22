@@ -13,6 +13,7 @@ import { restrictToVerticalAxis } from "@/lib/dnd-modifiers";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  CalendarClock,
   Contact,
   Eye,
   EyeOff,
@@ -21,6 +22,7 @@ import {
   Info,
   LayoutTemplate,
   ListChecks,
+  MessageCircle,
   MessageSquareQuote,
   PanelBottom,
   PanelTop,
@@ -42,12 +44,14 @@ export const SECTION_META: Record<SectionType, { label: string; icon: LucideIcon
   about: { label: "About", icon: Info },
   contact: { label: "Contact", icon: Contact },
   footer: { label: "Footer", icon: PanelBottom },
+  whatsapp: { label: "WhatsApp", icon: MessageCircle },
+  booking: { label: "Booking", icon: CalendarClock },
 };
 
 /** A short human hint for a section row: its heading, title or logo text. */
 function summary(section: Section): string {
   const p = section.props as Record<string, unknown>;
-  const text = p.heading ?? p.title ?? p.logoText ?? p.text;
+  const text = p.heading ?? p.title ?? p.logoText ?? p.text ?? p.label;
   return typeof text === "string" ? text : "";
 }
 

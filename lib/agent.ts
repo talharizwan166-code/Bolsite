@@ -1,11 +1,12 @@
 import { callAgent, RateLimitError, type ChatMessage, type ToolCall, type ToolDefinition } from "@/lib/ai";
 import { AGENT_SYSTEM_PROMPT, fillPrompt } from "@/lib/agent-prompt";
 import { fixImageUrls } from "@/lib/images";
+import { fixWhatsAppPhones } from "@/lib/whatsapp-args";
 import { describeFocus, type HistoryEntry } from "@/lib/context";
 import { describeSelection, type Selection } from "@/lib/selection";
 import { applyOperation, OperationError } from "@/lib/operations";
 import { detectSizeIntent, enforceSizeSteps } from "@/lib/size-rules";
-import { SECTION_PROPS_DOC, TOOLS, parseToolCall, type AgentAction, type Clarification } from "@/lib/tools";
+import { BUSINESS_NOTES, SECTION_PROPS_DOC, TOOLS, parseToolCall, type AgentAction, type Clarification } from "@/lib/tools";
 import type { SiteSchema } from "@/types/site";
 
 /**
@@ -131,6 +132,8 @@ function describeAction(action: AgentAction, site: SiteSchema): string {
       return `Switched the site language to ${action.args.language === "ur" ? "Urdu" : "English"}`;
     case "move_section_to":
       return `Moved the ${typeOf(action.args.sectionId)} section to position ${action.args.index + 1}`;
+    case "set_menu_ordering":
+      return action.args.orderable ? "Turned on online ordering for the menu" : "Turned off online ordering for the menu";
   }
 }
 
@@ -171,7 +174,8 @@ export function checkToolCalls(calls: ToolCall[], site: SiteSchema): CheckResult
 
   for (const call of calls) {
     // Before Zod, so an invented relative path ("cake.jpg") is fixed instead of rejected.
-    const parsed = parseToolCall({ ...call, args: fixImageUrls(call.args, imageSeeds) });
+    // Also before Zod: a local WhatsApp number ("0300 1234567") becomes international (+923001234567).
+    const parsed = parseToolCall({ ...call, args: fixWhatsAppPhones(call.name, fixImageUrls(call.args, imageSeeds), current ?? site) });
     if (!parsed.ok) {
       results.set(call.id, `ERROR: ${parsed.error}`);
       errors.push(`${call.name}: ${parsed.error}`);
@@ -227,7 +231,7 @@ export function buildSystemPrompt(req: AgentRequest): string {
     lastEditedSectionId: describeFocus(req.site, req.lastEditedSectionId),
     history: formatHistory(req.history),
   });
-  return `${prompt}\n\n## Section props (? = optional)\n${SECTION_PROPS_DOC}`;
+  return `${prompt}\n\n## Section props (? = optional)\n${SECTION_PROPS_DOC}\n\n## Business features\n${BUSINESS_NOTES}`;
 }
 
 /** "and", "aur", "phir", "then", "also", commas, "&": the command probably asks for more than one thing. */

@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/order";
 import type { SubmissionKind } from "@/lib/submission-schema";
 
 /**
@@ -49,6 +50,34 @@ export function senderRows(data: Record<string, unknown>): [string, string][] {
   return rows;
 }
 
+/**
+ * What was ordered or booked: extra label/value rows, and the block shown under them
+ * (contact: the message; order: one line per item and the total; booking: the note).
+ */
+export function detailsOf(kind: SubmissionKind, data: Record<string, unknown>): { rows: [string, string][]; block: string } {
+  if (kind === "order") {
+    const currency = str(data.currency) || "Rs";
+    const items = Array.isArray(data.items) ? (data.items as Record<string, unknown>[]) : [];
+    const lines = items.map((i) => `${str(i.qty)} × ${str(i.name)} = ${formatMoney(Number(i.lineTotal) || 0, currency)}`);
+    lines.push(`Total: ${formatMoney(Number(data.total) || 0, currency)}`);
+    const rows: [string, string][] = [["Fulfilment", data.pickup ? "Pickup" : `Delivery to ${str(data.address)}`]];
+    if (str(data.note)) rows.push(["Note", str(data.note)]);
+    return { rows, block: lines.join("\n") };
+  }
+  if (kind === "booking") {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(str(data.date))
+      ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${str(data.date)}T00:00:00Z`))
+      : str(data.date);
+    const rows: [string, string][] = [
+      ["Service", `${str(data.service)}${str(data.durationMin) ? ` (${str(data.durationMin)} min)` : ""}${str(data.price) ? `, ${str(data.price)}` : ""}`],
+      ["Date", day],
+      ["Time", `${str(data.time)} (PKT)`],
+    ];
+    return { rows, block: str(data.note) };
+  }
+  return { rows: [], block: str(data.message) };
+}
+
 export function submissionSubject(kind: SubmissionKind, siteName: string, language: "en" | "ur"): string {
   const name = oneLine(siteName, 80);
   const fill = (template: string) => template.replace("{name}", () => name);
@@ -62,8 +91,9 @@ function formatWhen(ms: number): string {
 
 export function submissionEmail({ siteName, language, kind, data, inboxUrl, createdAt }: SubmissionEmailInput): EmailContent {
   const subject = submissionSubject(kind, siteName, language);
-  const rows = senderRows(data);
-  const message = str(data.message);
+  const details = detailsOf(kind, data);
+  const rows = [...senderRows(data), ...details.rows];
+  const message = details.block;
   const when = formatWhen(createdAt);
   const name = oneLine(siteName, 80);
 
@@ -72,7 +102,7 @@ export function submissionEmail({ siteName, language, kind, data, inboxUrl, crea
     when,
     "",
     ...rows.map(([k, v]) => `${k}: ${v}`),
-    ...(message ? ["", "Message:", message] : []),
+    ...(message ? ["", kind === "order" ? "Order:" : kind === "booking" ? "Note:" : "Message:", message] : []),
     "",
     `Open Inbox: ${inboxUrl}`,
     "",

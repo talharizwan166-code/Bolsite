@@ -5,8 +5,9 @@ import { useMemo } from "react";
 import type { Section, SiteSchema } from "@/types/site";
 import { ChangeFlash } from "./ChangeFlash";
 import { SiteLanguageContext, siteText, type SiteText } from "./site-text";
-import { EditorMarksContext, FormEndpointContext, InteractionContext, SectionIdContext, type Interaction } from "./interaction";
-import { SECTION_COMPONENTS, SiteRoot, StillSections, sectionBackground, sectionClass } from "./StaticSite";
+import { EditorMarksContext, ExportContext, FormEndpointContext, InteractionContext, SectionIdContext, type Interaction } from "./interaction";
+import { SECTION_COMPONENTS, SiteRoot, StillSections, sectionBackground, sectionClass, sectionCtxFor } from "./StaticSite";
+import type { SectionCtx } from "./section-ctx";
 
 /**
  * Renders a SiteSchema in the editor. Theme colours are CSS variables registered with @property (globals.css),
@@ -22,7 +23,10 @@ export function SiteRenderer({
   sectionChrome,
   editorMarks = true,
   formEndpoint = null,
+  staticExport = false,
 }: {
+  /** Rendering the exported HTML file (no JavaScript): booking/ordering fall back to links or are left out. */
+  staticExport?: boolean;
   site: SiteSchema;
   /** Exports of published projects: where the contact form posts (the live submissions API). */
   formEndpoint?: string | null;
@@ -40,12 +44,14 @@ export function SiteRenderer({
   const language = site.language ?? "en";
   const text = siteText(language);
   const selectedId = interaction?.selection?.sectionId;
+  const ctxOf = sectionCtxFor(site);
 
   return (
     <SiteLanguageContext value={language}>
     <EditorMarksContext value={editorMarks}>
     <InteractionContext value={interaction ?? null}>
     <FormEndpointContext value={formEndpoint}>
+    <ExportContext value={staticExport}>
       <SiteRoot site={site} className={className} interactive={Boolean(interaction)}>
         {animated ? (
           <AnimatePresence initial={!reduceMotion}>
@@ -54,6 +60,7 @@ export function SiteRenderer({
                 key={section.id}
                 section={section}
                 text={text}
+                ctx={ctxOf(section)}
                 index={index}
                 reduceMotion={reduceMotion}
                 marks={editorMarks}
@@ -73,6 +80,7 @@ export function SiteRenderer({
           />
         )}
       </SiteRoot>
+    </ExportContext>
     </FormEndpointContext>
     </InteractionContext>
     </EditorMarksContext>
@@ -83,6 +91,7 @@ export function SiteRenderer({
 function SectionBlock({
   section,
   text,
+  ctx,
   index,
   reduceMotion,
   marks,
@@ -91,6 +100,7 @@ function SectionBlock({
 }: {
   section: Section;
   text: SiteText;
+  ctx: SectionCtx;
   index: number;
   reduceMotion: boolean;
   marks: boolean;
@@ -120,7 +130,7 @@ function SectionBlock({
       style={{ background: sectionBackground(section), transition: "background-color 400ms ease" }}
     >
       <SectionIdContext value={section.id}>
-        <Component props={section.props as never} style={section.style} text={text} />
+        <Component props={section.props as never} style={section.style} text={text} ctx={ctx} />
       </SectionIdContext>
       <ChangeFlash signature={signature} />
       {chrome}

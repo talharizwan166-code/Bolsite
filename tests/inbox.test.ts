@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_FILTER,
   applyStatus,
+  bookingDays,
+  customerMessage,
+  orderOf,
+  previewOf,
   deleteSubmission,
   fetchInbox,
   fetchUnreadCount,
@@ -160,5 +164,37 @@ describe("WhatsApp links", () => {
   it("builds wa.me links with an encoded message", () => {
     expect(waLink("0300 1234567", "Hi Ali, thanks!")).toBe("https://wa.me/923001234567?text=Hi%20Ali%2C%20thanks!");
     expect(waLink("", "x")).toBeNull();
+  });
+});
+
+describe("orders and bookings in the Inbox (Prompt 12.1)", () => {
+  const money = (n: number, c: string) => `${c} ${n}`;
+  const order = item({ id: "o1", kind: "order", data: { name: "Ali", phone: "0300 1112223", pickup: false, address: "DHA", currency: "Rs", total: 1500, items: [{ name: "Cake", qty: 1, lineTotal: 1200 }, { name: "Chai", qty: 2, lineTotal: 300 }] } });
+  const b1 = item({ id: "b1", kind: "booking", projectName: "Glow Salon", data: { name: "Hina", phone: "0300 1234567", service: "Haircut", durationMin: 30, date: "2026-12-26", time: "15:00" } });
+  const b2 = item({ id: "b2", kind: "booking", data: { name: "Sana", service: "Colour", date: "2026-12-24", time: "11:00" } });
+  const b3 = item({ id: "b3", kind: "booking", data: { name: "Zara", service: "Haircut", date: "2026-12-24", time: "10:00" } });
+
+  it("list previews", () => {
+    expect(previewOf(order, money)).toBe("1 × Cake, 2 × Chai · Rs 1500");
+    expect(previewOf(b1, money)).toBe("Haircut · 2026-12-26 15:00");
+    expect(orderOf(order)).toMatchObject({ total: 1500, pickup: false, address: "DHA" });
+  });
+
+  it("bookings as a day list: by day, then time", () => {
+    expect(bookingDays([b1, b2, b3, order]).map((d) => [d.date, ids(d.items)])).toEqual([
+      ["2026-12-24", ["b3", "b2"]],
+      ["2026-12-26", ["b1"]],
+    ]);
+  });
+
+  it("confirm / cancel messages for the customer's WhatsApp", () => {
+    expect(customerMessage(b1, "confirmed")).toBe("Hi Hina, your booking for Haircut on 2026-12-26 at 15:00 with Glow Salon is confirmed. See you then!");
+    expect(customerMessage(b1, "cancelled")).toContain("cancel your booking for Haircut on 2026-12-26 at 15:00");
+    expect(waLink("0300 1234567", customerMessage(b1, "confirmed"))).toMatch(/^https:\/\/wa\.me\/923001234567\?text=Hi%20Hina/);
+  });
+
+  it("booking statuses filter like any other", () => {
+    const list = [applyStatus([b1], "b1", "confirmed")[0], b2];
+    expect(ids(filterItems(list, { ...DEFAULT_FILTER, status: "confirmed" }))).toEqual(["b1"]);
   });
 });

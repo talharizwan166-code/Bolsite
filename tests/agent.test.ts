@@ -22,7 +22,7 @@ describe("tools", () => {
     expect(propsSignature("hero")).toBe(
       "hero { heading, subheading, buttonText?, imageUrl?, headingSize: md|lg|xl|2xl }",
     );
-    expect(propsSignature("menu")).toContain("items: [{ name, description, price }]");
+    expect(propsSignature("menu")).toContain("items: [{ name, description, price, orderable?: boolean }]");
   });
 
   it("validates tool calls with Zod", () => {

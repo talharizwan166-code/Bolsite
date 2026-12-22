@@ -16,7 +16,7 @@ import { getSupabaseAdmin, supabaseAdminConfigured } from "@/lib/supabase/admin"
  */
 
 const MAX_BODY_BYTES = 20_000;
-const STATUS: Record<SubmissionError, number> = { invalid: 400, emailOrPhone: 400, notPublished: 404, rateLimited: 429, server: 500 };
+const STATUS: Record<SubmissionError, number> = { invalid: 400, emailOrPhone: 400, notPublished: 404, rateLimited: 429, server: 500, slotTaken: 409, unavailable: 422 };
 
 type Parsed = { fields: Record<string, unknown>; json: boolean } | { error: Response };
 
