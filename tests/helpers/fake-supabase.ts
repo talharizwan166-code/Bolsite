@@ -27,6 +27,7 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
           payload: null as Row | null,
           order: null as { col: string; asc: boolean } | null,
           single: false,
+          limitTo: null as number | null,
           maybe: false,
           head: false,
           count: false,
@@ -68,6 +69,7 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
             const { col, asc } = state.order;
             out = [...out].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (asc ? 1 : -1));
           }
+          if (state.limitTo !== null) out = out.slice(0, state.limitTo);
           const copies = out.map((r) => structuredClone(r));
           if (state.head) return { data: null, error: null, count: copies.length };
           if (state.single) return copies.length === 1 ? { data: copies[0], error: null } : { data: null, error: { message: "JSON object requested, multiple (or no) rows returned" } };
@@ -104,6 +106,10 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
           },
           order(col: string, opts?: { ascending?: boolean }) {
             state.order = { col, asc: opts?.ascending ?? true };
+            return builder;
+          },
+          limit(n: number) {
+            state.limitTo = n;
             return builder;
           },
           single() {

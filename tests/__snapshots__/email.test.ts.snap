@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`submissionEmail (snapshot) > English site 1`] = `
+{
+  "html": "<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New message from your website Sugar &amp; Crumb</title></head>
+<body style="margin:0;padding:24px 12px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;border:1px solid #e5e7eb">
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 4px;font-size:13px;color:#7c3aed;font-weight:600;letter-spacing:.02em">BolSite</p>
+<h1 style="margin:0;font-size:20px;line-height:1.3;color:#111827">New message from your website <span dir="auto">Sugar &amp; Crumb</span></h1>
+<p style="margin:6px 0 0;font-size:13px;color:#6b7280">22 Dec 2026, 14:30 (PKT)</p>
+</td></tr>
+<tr><td style="padding:16px 28px 8px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:4px 12px 4px 0;color:#6b7280;font-size:14px;white-space:nowrap;vertical-align:top">Name</td><td style="padding:4px 0;font-size:14px;color:#111827;word-break:break-word" dir="auto">Ayesha Khan</td></tr><tr><td style="padding:4px 12px 4px 0;color:#6b7280;font-size:14px;white-space:nowrap;vertical-align:top">Email</td><td style="padding:4px 0;font-size:14px;color:#111827;word-break:break-word" dir="auto">ayesha@example.com</td></tr><tr><td style="padding:4px 12px 4px 0;color:#6b7280;font-size:14px;white-space:nowrap;vertical-align:top">Phone</td><td style="padding:4px 0;font-size:14px;color:#111827;word-break:break-word" dir="auto">0300 1234567</td></tr></table>
+<div style="margin-top:16px;padding:14px 16px;border-radius:10px;background:#f6f4fb;color:#111827;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word" dir="auto">Do you make eggless cakes?
+For 20 people.</div>
+</td></tr>
+<tr><td style="padding:20px 28px 28px">
+<a href="https://bolsite.app/inbox?item=abc" style="display:inline-block;padding:11px 20px;border-radius:9px;background:#6d28d9;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none">Open Inbox</a>
+</td></tr>
+</table>
+<p style="max-width:560px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#9ca3af;text-align:center">You get this email because notifications are on for this site in BolSite. Turn them off in Inbox → Email settings.</p>
+</body>
+</html>",
+  "subject": "New message from your website Sugar & Crumb",
+  "text": "New message from your website Sugar & Crumb
+22 Dec 2026, 14:30 (PKT)
+
+Name: Ayesha Khan
+Email: ayesha@example.com
+Phone: 0300 1234567
+
+Message:
+Do you make eggless cakes?
+For 20 people.
+
+Open Inbox: https://bolsite.app/inbox?item=abc
+
+You get this email because notifications are on for this site in BolSite. Turn them off in Inbox → Email settings.",
+}
+`;
+
+exports[`submissionEmail (snapshot) > Urdu site: bilingual subject 1`] = `
+{
+  "html": "<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آپ کی ویب سائٹ میٹھا گھر سے نیا پیغام · New message from your website میٹھا گھر</title></head>
+<body style="margin:0;padding:24px 12px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;border:1px solid #e5e7eb">
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 4px;font-size:13px;color:#7c3aed;font-weight:600;letter-spacing:.02em">BolSite</p>
+<h1 style="margin:0;font-size:20px;line-height:1.3;color:#111827">New message from your website <span dir="auto">میٹھا گھر</span></h1>
+<p style="margin:6px 0 0;font-size:13px;color:#6b7280">22 Dec 2026, 14:30 (PKT)</p>
+</td></tr>
+<tr><td style="padding:16px 28px 8px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:4px 12px 4px 0;color:#6b7280;font-size:14px;white-space:nowrap;vertical-align:top">Name</td><td style="padding:4px 0;font-size:14px;color:#111827;word-break:break-word" dir="auto">Ayesha Khan</td></tr><tr><td style="padding:4px 12px 4px 0;color:#6b7280;font-size:14px;white-space:nowrap;vertical-align:top">Email</td><td style="padding:4px 0;font-size:14px;color:#111827;word-break:break-word" dir="auto">ayesha@example.com</td></tr><tr><td style="padding:4px 12px 4px 0;color:#6b7280;font-size:14px;white-space:nowrap;vertical-align:top">Phone</td><td style="padding:4px 0;font-size:14px;color:#111827;word-break:break-word" dir="auto">0300 1234567</td></tr></table>
+<div style="margin-top:16px;padding:14px 16px;border-radius:10px;background:#f6f4fb;color:#111827;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word" dir="auto">Do you make eggless cakes?
+For 20 people.</div>
+</td></tr>
+<tr><td style="padding:20px 28px 28px">
+<a href="https://bolsite.app/inbox?item=abc" style="display:inline-block;padding:11px 20px;border-radius:9px;background:#6d28d9;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none">Open Inbox</a>
+</td></tr>
+</table>
+<p style="max-width:560px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#9ca3af;text-align:center">You get this email because notifications are on for this site in BolSite. Turn them off in Inbox → Email settings.</p>
+</body>
+</html>",
+  "subject": "آپ کی ویب سائٹ میٹھا گھر سے نیا پیغام · New message from your website میٹھا گھر",
+  "text": "New message from your website میٹھا گھر
+22 Dec 2026, 14:30 (PKT)
+
+Name: Ayesha Khan
+Email: ayesha@example.com
+Phone: 0300 1234567
+
+Message:
+Do you make eggless cakes?
+For 20 people.
+
+Open Inbox: https://bolsite.app/inbox?item=abc
+
+You get this email because notifications are on for this site in BolSite. Turn them off in Inbox → Email settings.",
+}
+`;

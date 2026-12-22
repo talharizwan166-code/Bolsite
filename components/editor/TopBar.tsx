@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import type { DeviceMode } from "@/types/site";
 import { BrandMark } from "./BrandMark";
 import { UserMenu } from "@/components/auth/UserMenu";
+import { InboxButton } from "@/components/inbox/InboxButton";
 
 function Hint({ label, children }: { label: string; children: ReactElement }) {
   return (
@@ -107,6 +108,7 @@ export function TopBar({ device, onDeviceChange, onShowShortcuts, onExport, onPu
             <FilePlus2 />
           </Button>
         </Hint>
+        <InboxButton />
         <Hint label={t("myProjects")}>
           <Link href="/projects" aria-label={t("myProjects")} className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
             <FolderOpen />

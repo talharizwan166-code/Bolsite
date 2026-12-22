@@ -4,6 +4,8 @@ import { createFakeDb } from "./helpers/fake-supabase";
 
 const h = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAdmin: () => h.db, supabaseAdminConfigured: () => true }));
+const notify = vi.hoisted(() => ({ notifyOwner: vi.fn(async () => "sent") }));
+vi.mock("@/lib/server/notify", () => ({ notifyOwner: notify.notifyOwner, appUrlFrom: () => "https://bolsite.test" }));
 
 const { ContactSchema, MIN_FILL_MS } = await import("@/lib/submission-schema");
 const { LIMIT_PER_IP, LIMIT_PER_SITE } = await import("@/lib/server/submissions");
@@ -38,6 +40,7 @@ beforeEach(() => {
     submissions: [],
   });
   h.db = fake.admin;
+  notify.notifyOwner.mockClear();
 });
 
 describe("contact validation", () => {
@@ -65,6 +68,19 @@ describe("POST /api/public/sites/[slug]/submissions", () => {
     expect(row).toMatchObject({ project_id: projectId, kind: "contact", data: good });
     expect(row.ip_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(row)).not.toContain("203.0.113.7");
+  });
+
+  it("emails the owner (after responding) only for real, stored submissions", async () => {
+    await post("sugar-bakery", { kind: "contact", ...good, _ts: Date.now() - 10_000 });
+    expect(notify.notifyOwner).toHaveBeenCalledTimes(1);
+    expect(notify.notifyOwner).toHaveBeenCalledWith(
+      expect.objectContaining({ id: fake.data.submissions[0].id, kind: "contact", data: good, site: expect.objectContaining({ projectId, notifyEmail: true }) }),
+      { appUrl: "https://bolsite.test" },
+    );
+    await post("sugar-bakery", { ...good, company: "Spam Corp" }); // spam
+    await post("sugar-bakery", { name: "A", message: "Hi" }); // invalid
+    await post("draft-site", good); // unpublished
+    expect(notify.notifyOwner).toHaveBeenCalledTimes(1);
   });
 
   it("rejects invalid input with an error code, storing nothing", async () => {

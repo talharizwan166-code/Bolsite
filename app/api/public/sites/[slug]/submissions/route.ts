@@ -1,5 +1,7 @@
+import { after } from "next/server";
 import { SUBMISSION_KINDS, type SubmissionError, type SubmissionKind } from "@/lib/submission-schema";
 import { clientIp, hashIp } from "@/lib/server/ip";
+import { appUrlFrom, notifyOwner } from "@/lib/server/notify";
 import { acceptSubmission } from "@/lib/server/submissions";
 import { getSupabaseAdmin, supabaseAdminConfigured } from "@/lib/supabase/admin";
 
@@ -32,6 +34,15 @@ async function readBody(request: Request): Promise<Parsed> {
     return { fields: value as Record<string, unknown>, json };
   } catch {
     return { error: Response.json({ ok: false, error: "invalid" }, { status: 400 }) };
+  }
+}
+
+/** `after()` keeps the function alive on Vercel until the task ends. Outside a request (unit tests) just start it. */
+function runAfterResponse(task: () => Promise<unknown>) {
+  try {
+    after(task);
+  } catch {
+    void task();
   }
 }
 
@@ -71,6 +82,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     });
     if (result.status === "spam") return reply({ ok: true }); // look successful to bots
     if (result.status === "rejected") return reply({ ok: false, error: result.error });
+    // Email the owner after the response is sent (never blocks the visitor; failures are only logged).
+    const appUrl = appUrlFrom(request.url);
+    runAfterResponse(() => notifyOwner({ id: result.id, site: result.site, kind, data: result.data, createdAt: Date.now() }, { appUrl }));
     return reply({ ok: true });
   } catch (err) {
     console.error("[submissions] failed:", err instanceof Error ? err.message : err);
