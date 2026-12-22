@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { siteText, type SiteText } from "@/components/renderer/site-words";
 import { preconnect, preload } from "react-dom";
 import { picsumSrcSet } from "@/lib/images";
 import type { SiteSchema as Site } from "@/types/site";
@@ -65,19 +67,47 @@ export async function generateViewport({ params }: Props): Promise<Viewport> {
   return { themeColor: published?.site.theme.primary ?? "#ffffff" };
 }
 
-export default async function PublishedSitePage({ params }: Props) {
+export default async function PublishedSitePage({ params, searchParams }: Props & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { slug } = await params;
   const published = await load(slug);
   if (!published) notFound();
   preloadHero(published.site);
-  // lang/dir are on the site root (SiteRenderer), so Urdu sites read right-to-left with Urdu fonts.
   return (
     <main className="flex flex-1 flex-col">
+      {/* After a form post without JavaScript (?sent=1 / ?sent=0&error=…). Only this part reads the URL query. */}
+      <Suspense fallback={null}>
+        <SentNotice searchParams={searchParams} text={siteText(published.site.language ?? "en")} />
+      </Suspense>
       {/* Server-rendered: only the small client islands (typing text, contact form) hydrate. */}
-      <PublishedMarks>
+      <PublishedMarks formEndpoint={`/api/public/sites/${slug}/submissions`}>
         <StaticSite site={published.site} className="flex-1" />
       </PublishedMarks>
     </main>
+  );
+}
+
+const ERROR_WORDS: Record<string, keyof SiteText> = {
+  invalid: "errorInvalid",
+  emailOrPhone: "errorEmailOrPhone",
+  rateLimited: "errorRateLimited",
+  notPublished: "errorNotPublished",
+  server: "errorServer",
+};
+
+async function SentNotice({ searchParams, text }: { searchParams: Promise<Record<string, string | string[] | undefined>>; text: SiteText }) {
+  const query = await searchParams;
+  if (query.sent !== "1" && query.sent !== "0") return null;
+  const ok = query.sent === "1";
+  const message = ok ? text.sent : text[ERROR_WORDS[String(query.error)] ?? "errorServer"];
+  return (
+    <p
+      role={ok ? "status" : "alert"}
+      data-testid="sent-notice"
+      className="sticky top-0 z-30 px-4 py-3 text-center text-sm font-medium"
+      style={{ background: ok ? "#065f46" : "#991b1b", color: "#ffffff" }}
+    >
+      {message}
+    </p>
   );
 }
 

@@ -22,6 +22,8 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
         const state = {
           action: "select" as "select" | "insert" | "update" | "delete",
           filters: [] as Filter[],
+          ranges: [] as Filter[], // gte
+
           payload: null as Row | null,
           order: null as { col: string; asc: boolean } | null,
           single: false,
@@ -36,7 +38,12 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
             return { data: null, error: { message } };
           }
           const rows = (data[table] ??= []);
-          const visible = (r: Row) => (rlsOwner === null || r.owner_id === rlsOwner) && state.filters.every(([c, v]) => sameValue(c, r[c], v));
+          const atLeast = (c: string, a: unknown, b: unknown) =>
+            c.endsWith("_at") ? Date.parse(String(a)) >= Date.parse(String(b)) : (a as number) >= (b as number);
+          const visible = (r: Row) =>
+            (rlsOwner === null || r.owner_id === rlsOwner) &&
+            state.filters.every(([c, v]) => sameValue(c, r[c], v)) &&
+            state.ranges.every(([c, v]) => atLeast(c, r[c], v));
           let out: Row[];
           if (state.action === "insert") {
             const row: Row = { id: crypto.randomUUID(), ...state.payload };
@@ -89,6 +96,10 @@ export function createFakeDb(tables: Record<string, Row[]> = {}) {
           },
           eq(col: string, value: unknown) {
             state.filters.push([col, value]);
+            return builder;
+          },
+          gte(col: string, value: unknown) {
+            state.ranges.push([col, value]);
             return builder;
           },
           order(col: string, opts?: { ascending?: boolean }) {

@@ -1,12 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { EditorMarksContext } from "./interaction";
+import { EditorMarksContext, FormEndpointContext } from "./interaction";
 
 /**
- * Published pages are Server Components; their client islands (Typed, ContactForm) still read
- * EditorMarksContext. This provider tells them "not the editor": no data-field attributes, real form submit.
+ * Published pages are Server Components; their client islands (Typed, ContactForm) still read context.
+ * This provider tells them "not the editor" (no data-field attributes, real form submit) and where forms post.
  */
-export function PublishedMarks({ children }: { children: ReactNode }) {
-  return <EditorMarksContext value={false}>{children}</EditorMarksContext>;
+export function PublishedMarks({ formEndpoint, children }: { formEndpoint: string; children: ReactNode }) {
+  return (
+    <EditorMarksContext value={false}>
+      <FormEndpointContext value={formEndpoint}>{children}</FormEndpointContext>
+    </EditorMarksContext>
+  );
 }

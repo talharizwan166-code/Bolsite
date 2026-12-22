@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import type { Section, SiteSchema } from "@/types/site";
 import { ChangeFlash } from "./ChangeFlash";
 import { SiteLanguageContext, siteText, type SiteText } from "./site-text";
-import { EditorMarksContext, InteractionContext, SectionIdContext, type Interaction } from "./interaction";
+import { EditorMarksContext, FormEndpointContext, InteractionContext, SectionIdContext, type Interaction } from "./interaction";
 import { SECTION_COMPONENTS, SiteRoot, StillSections, sectionBackground, sectionClass } from "./StaticSite";
 
 /**
@@ -21,8 +21,11 @@ export function SiteRenderer({
   interaction,
   sectionChrome,
   editorMarks = true,
+  formEndpoint = null,
 }: {
   site: SiteSchema;
+  /** Exports of published projects: where the contact form posts (the live submissions API). */
+  formEndpoint?: string | null;
   /** false on published pages: leave out the editor's data-* attributes. */
   editorMarks?: boolean;
   className?: string;
@@ -42,6 +45,7 @@ export function SiteRenderer({
     <SiteLanguageContext value={language}>
     <EditorMarksContext value={editorMarks}>
     <InteractionContext value={interaction ?? null}>
+    <FormEndpointContext value={formEndpoint}>
       <SiteRoot site={site} className={className} interactive={Boolean(interaction)}>
         {animated ? (
           <AnimatePresence initial={!reduceMotion}>
@@ -69,6 +73,7 @@ export function SiteRenderer({
           />
         )}
       </SiteRoot>
+    </FormEndpointContext>
     </InteractionContext>
     </EditorMarksContext>
     </SiteLanguageContext>

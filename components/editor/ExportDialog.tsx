@@ -9,17 +9,21 @@ import { buildExportHtml } from "@/lib/export";
 import { useT } from "@/lib/i18n";
 import { downloadText, slugify } from "@/lib/projects";
 import { useEditorStore } from "@/lib/store";
+import { useProjectStore } from "@/lib/use-project-sync";
 
 /** Export: builds the static HTML when opened, then Download (.html file) or Copy HTML. */
 export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useT();
   const site = useEditorStore((s) => s.site);
   const [html, setHtml] = useState<string | null>(null);
+  // Published project: the exported page's contact form posts to the live site's API instead of mailto:.
+  const liveSlug = useProjectStore((s) => (s.project?.publish?.published ? s.project.publish.slug : null));
 
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    buildExportHtml(site)
+    const formEndpoint = liveSlug ? `${window.location.origin}/api/public/sites/${liveSlug}/submissions` : null;
+    buildExportHtml(site, { formEndpoint })
       .then((h) => alive && setHtml(h))
       .catch((err) => {
         console.error("[export]", err);
@@ -29,7 +33,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       alive = false;
       setHtml(null);
     };
-  }, [open, site, t]);
+  }, [open, site, t, liveSlug]);
 
   const copy = async () => {
     if (!html) return;

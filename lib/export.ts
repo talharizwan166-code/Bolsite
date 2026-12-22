@@ -96,13 +96,18 @@ ${body}
 }
 
 /** Render the site to a complete HTML file. Browser-only: it reads the editor's loaded stylesheets. */
-export async function buildExportHtml(site: SiteSchema): Promise<string> {
+/**
+ * `formEndpoint`: for a PUBLISHED project, the absolute URL of its live submissions API, so the exported page's
+ * contact form really sends (as a plain form post; the file has no JavaScript). Otherwise the form uses mailto:.
+ */
+export async function buildExportHtml(site: SiteSchema, { formEndpoint = null }: { formEndpoint?: string | null } = {}): Promise<string> {
   const [{ renderToStaticMarkup }, { createElement }, { SiteRenderer }, { extractCss }] = await Promise.all([
     import("react-dom/server"),
     import("react"),
     import("@/components/renderer/SiteRenderer"),
     import("@/lib/export-css"),
   ]);
-  const body = cleanMarkup(renderToStaticMarkup(createElement(SiteRenderer, { site, animated: false })));
+  // editorMarks false = rendered as a real site (no editor attributes; the form is a working form, not the editor's dummy).
+  const body = cleanMarkup(renderToStaticMarkup(createElement(SiteRenderer, { site, animated: false, editorMarks: false, formEndpoint })));
   return documentHtml({ site, body, css: extractCss(body) });
 }

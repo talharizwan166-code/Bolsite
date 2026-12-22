@@ -16,6 +16,11 @@ export type Interaction = {
 export const InteractionContext = createContext<Interaction | null>(null);
 /** false on published pages (/s/[slug]): no editor data-* attributes (data-field, data-section-id…). */
 export const EditorMarksContext = createContext(true);
+/**
+ * Where the contact form sends to. null = editor / unpublished export (editor: never submits; export: mailto:).
+ * Published pages and exports of published projects set it to the public submissions API.
+ */
+export const FormEndpointContext = createContext<string | null>(null);
 /** The id of the section being rendered (set by SiteRenderer around each section). */
 export const SectionIdContext = createContext<string | null>(null);
 
