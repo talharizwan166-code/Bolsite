@@ -1,0 +1,55 @@
+command,language,expected,actual,pass,latency_ms,id,run
+make the heading say Fresh Bakes,en,update_section_props(sec_hero01){heading=Fresh Bakes},"update_section_props(sec_hero01){""props"":{""heading"":""Fresh Bakes""}}",true,1410,E1,2026-12-20 week 4 full run
+make the logo bigger,en,update_section_props(sec_nav01){logoSize=lg},"update_section_props(sec_nav01){""props"":{""logoSize"":""lg""}}",true,747,E2,2026-12-20 week 4 full run
+make it bigger,en,update_section_props(sec_nav01){logoSize=lg},"update_section_props(sec_nav01){""props"":{""logoSize"":""lg""}}",true,1016,E3,2026-12-20 week 4 full run
+make the heading a bit smaller,en,update_section_props(sec_hero01){headingSize=lg},"update_section_props(sec_hero01){""props"":{""headingSize"":""lg""}}",true,831,E4,2026-12-20 week 4 full run
+add a gallery section,en,add_section{type=gallery},"add_section{""type"":""gallery"",""props"":{""images"":[{""alt"":""Delicious cake display"",""url"":""https://picsum…",true,1066,E5,2026-12-20 week 4 full run
+change the theme to dark blue,en,set_theme{primary=hue:blue},"set_theme{""primary"":""#1E3A8A"",""secondary"":""#93C5FD"",""background"":""#0F172A"",""text"":""#F3F4F6""}",true,945,E6,2026-12-20 week 4 full run
+remove the testimonials,en,remove_section(sec_testi01),remove_section(sec_testi01),true,723,E7,2026-12-20 week 4 full run
+add a menu with 4 cakes and make the whole site darker,en,"add_section{type=menu, items#=4}; set_theme{background=darker}","add_section{""type"":""menu"",""props"":{""items"":[{""description"":""Rich chocolate layers with silky ganache.…",false,1397,E8,2026-12-20 week 4 full run
+move the contact section up,en,move_section(sec_contact01){direction=up},"move_section(sec_contact01){""direction"":""up""}",true,875,E9,2026-12-20 week 4 full run
+undo,en,undo,undo,true,616,E10,2026-12-20 week 4 full run
+change the colour,en,ask_clarification,"ask_clarification ""Which colour would you like to change?""",true,827,E11,2026-12-20 week 4 full run
+heading ko bara karo,roman,update_section_props(sec_hero01){headingSize=2xl},"update_section_props(sec_hero01){""props"":{""headingSize"":""2xl""}}",true,947,R1,2026-12-20 week 4 full run
+rang neela kar do,roman,set_theme{primary=hue:blue},"ask_clarification ""Aap kaunse rang ko neela karna chahte hain?""",false,1147,R2,2026-12-20 week 4 full run
+contact wala hissa hata do,roman,remove_section(sec_contact01),remove_section(sec_contact01),true,648,R3,2026-12-20 week 4 full run
+isko chhota karo,roman,update_section_props(sec_nav01){logoSize=sm},"update_section_props(sec_nav01){""props"":{""logoSize"":""sm""}}",true,1129,R4,2026-12-20 week 4 full run
+add a menu with 4 cakes and make the whole site darker,en,"add_section{type=menu, items#=4}; set_theme{background=darker}","add_section{""type"":""menu"",""props"":{""items"":[{""description"":""Rich chocolate layers with silky truffle …; set_theme{""primary"":""#C2185B"",""secondary"":""#F48FB1"",""background"":""#2C0A1F"",""text"":""#F5E8F0""}",true,11914,E8,2026-12-20 week 4 re-check after fixes
+rang neela kar do,roman,set_theme{primary=hue:blue},"set_theme{""primary"":""#1E3A8A""}",true,975,R2,2026-12-20 week 4 re-check after fixes
+change the colour,en,ask_clarification,"ask_clarification ""Which colour would you like to change?""",true,769,E11,2026-12-20 week 4 re-check after fixes
+ek salon ki website banao,roman,create_site,"create_site{""name"":""Elegant Salon"",""theme"":{""primary"":""#D946EF"",""secondary"":""#F5D0FE"",""background"":""#…",true,2666,U1,2026-12-20 week 6 full run
+background halka gulabi kar do,roman,"set_theme{background=light, background=hue:pink}","set_theme{""background"":""#FCE7F3""}",true,897,U2,2026-12-20 week 6 full run
+contact wala hissa hata do,roman,remove_section(sec_contact01),remove_section(sec_contact01),true,509,U3,2026-12-20 week 6 full run
+menu mein teen cheezein aur daalo,roman,add_list_item(sec_menu01)*3 || update_section_props(sec_menu01){items#=9},"add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Moist muffin packed with fresh blueberries and …; add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Tangy lemon curd in a buttery crust, topped wit…",false,2590,U4,2026-12-20 week 6 full run
+logo thora bara karo,roman,update_section_props(sec_nav01){logoSize=lg},"update_section_props(sec_nav01){""props"":{""logoSize"":""lg""}}",true,824,U5,2026-12-20 week 6 full run
+"heading ko ""Taaza Mithai"" kar do",roman,update_section_props(sec_hero01){heading=~Taaza Mithai},"update_section_props(sec_hero01){""props"":{""heading"":""Taaza Mithai""}}",true,711,U6,2026-12-20 week 6 full run
+menu ko ek qadam upar karo,roman,move_section(sec_menu01){direction=up},"move_section(sec_menu01){""direction"":""up""}",true,870,U7,2026-12-20 week 6 full run
+gallery ka hissa add karo,roman,add_section{type=gallery},"add_section{""type"":""gallery"",""props"":{""images"":[{""alt"":""Delicious cake"",""url"":""https://picsum.photos/…",true,1047,U8,2026-12-20 week 6 full run
+font badal kar playfair kar do,roman,set_theme{font=playfair},"set_theme{""font"":""playfair""}",true,449,U9,2026-12-20 week 6 full run
+wapas karo,roman,undo,ERROR 504: Could not reach the AI service.,false,183,U10,2026-12-20 week 6 full run
+"button ka text ""Abhi order karein"" kar do",roman,update_section_props(sec_hero01){buttonText=~order karein},"update_section_props(sec_hero01){""props"":{""buttonText"":""Abhi order karein""}}",true,343,U11,2026-12-20 week 6 full run
+testimonials wala hissa chhupa do,roman,set_section_hidden(sec_testi01){hidden=true},"set_section_hidden(sec_testi01){""hidden"":true}",true,268,U12,2026-12-20 week 6 full run
+hero ki picture hata do please,roman,update_section_props(sec_hero01){imageUrl=null},"update_section_props(sec_hero01){""props"":{""imageUrl"":null}}",true,398,U13,2026-12-20 week 6 full run
+ہیڈنگ کو بڑا کرو,ur,update_section_props(sec_hero01){headingSize=2xl},"update_section_props(sec_hero01){""props"":{""headingSize"":""2xl""}}",true,529,U14,2026-12-20 week 6 full run
+رنگ نیلا کر دو,ur,set_theme{primary=hue:blue},"set_theme{""primary"":""#1E3A8A""}",true,406,U15,2026-12-20 week 6 full run
+رابطہ والا حصہ ہٹا دو,ur,remove_section(sec_contact01),remove_section(sec_contact01),true,646,U16,2026-12-20 week 6 full run
+ایک ریسٹورنٹ کی ویب سائٹ بناؤ,ur,create_site,"create_site{""name"":""Spice Route Restaurant"",""theme"":{""primary"":""#C2410C"",""secondary"":""#FDE68A"",""backg…",true,2784,U17,2026-12-20 week 6 full run
+ek about section add karo,roman,"add_section{type=about, title=urdu, text=urdu}","add_section{""type"":""about"",""props"":{""imageUrl"":""https://picsum.photos/seed/bakery/800/600"",""text"":""Su…",true,982,U18,2026-12-20 week 6 full run
+hero ki heading ko behtar likho,roman,update_section_props(sec_hero01){heading=urdu},"update_section_props(sec_hero01){""props"":{""heading"":""ہر صبح تازہ بیکڈ، محبت کے ساتھ""}}",true,936,U19,2026-12-20 week 6 full run
+website ko Urdu mein kar do,roman,set_site_language{language=ur},"set_site_language{""language"":""ur""}",true,280,U20,2026-12-20 week 6 full run
+menu mein teen cheezein aur daalo,roman,add_list_item(sec_menu01)*3 || update_section_props(sec_menu01){items#=9},"add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Tangy lemon curd in a buttery crust, topped wit…; add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Moist muffin bursting with fresh blueberries an…; add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Choux pastry filled with rich chocolate cream, …",true,58513,U4,2026-12-20 week 6 re-check after fixes
+wapas karo,roman,undo,undo,true,601,U10,2026-12-20 week 6 re-check after fixes
+make it bigger,en,update_section_props(sec_nav01){logoSize=lg},"update_section_props(sec_nav01){""props"":{""logoSize"":""lg""}}",true,2003,E3,2026-12-24 week 8 sample against production
+change the theme to dark blue,en,set_theme{primary=hue:blue},"set_theme{""primary"":""#1E3A8A""}",true,1506,E6,2026-12-24 week 8 sample against production
+add a menu with 4 cakes and make the whole site darker,en,"add_section{type=menu, items#=4}; set_theme{background=darker}","add_section{""type"":""menu"",""props"":{""items"":[{""description"":""Rich chocolate layers with silky ganache.…",false,1808,E8,2026-12-24 week 8 sample against production
+change the colour,en,ask_clarification,"ask_clarification ""Which colour would you like to change?""",true,1244,E11,2026-12-24 week 8 sample against production
+rang neela kar do,roman,set_theme{primary=hue:blue},"set_theme{""primary"":""#3B82F6""}",true,978,R2,2026-12-24 week 8 sample against production
+menu mein teen cheezein aur daalo,roman,add_list_item(sec_menu01)*3 || update_section_props(sec_menu01){items#=9},"add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Moist muffin with fresh blueberries and a crumb…",false,7128,U4,2026-12-24 week 8 sample against production
+wapas karo,roman,undo,undo,true,710,U10,2026-12-24 week 8 sample against production
+ہیڈنگ کو بڑا کرو,ur,update_section_props(sec_hero01){headingSize=2xl},"update_section_props(sec_hero01){""props"":{""headingSize"":""2xl""}}",true,1191,U14,2026-12-24 week 8 sample against production
+رنگ نیلا کر دو,ur,set_theme{primary=hue:blue},"set_theme{""primary"":""#3B82F6""}",true,922,U15,2026-12-24 week 8 sample against production
+رابطہ والا حصہ ہٹا دو,ur,remove_section(sec_contact01),remove_section(sec_contact01),true,752,U16,2026-12-24 week 8 sample against production
+ایک ریسٹورنٹ کی ویب سائٹ بناؤ,ur,create_site,"create_site{""name"":""Spice Route Restaurant"",""theme"":{""primary"":""#C2410C"",""secondary"":""#FDE68A"",""backg…",true,3261,U17,2026-12-24 week 8 sample against production
+hero ki heading ko behtar likho,roman,update_section_props(sec_hero01){heading=urdu},"update_section_props(sec_hero01){""props"":{""heading"":""ہر صبح تازہ بیکڈ، محبت کے ساتھ""}}",true,970,U19,2026-12-24 week 8 sample against production
+add a menu with 4 cakes and make the whole site darker,en,"add_section{type=menu, items#=4}; set_theme{background=darker}","add_section{""type"":""menu"",""props"":{""items"":[{""description"":""Rich chocolate layers with silky ganache.…; set_theme{""primary"":""#C2185B"",""background"":""#2D0A1E"",""text"":""#FFFFFF""}",true,3139,E8,2026-12-24 week 8 re-check of E8 and U4 with a fresh token budget
+menu mein teen cheezein aur daalo,roman,add_list_item(sec_menu01)*3 || update_section_props(sec_menu01){items#=9},"add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Moist muffin with fresh blueberries and a crumb…; add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Choux pastry filled with rich chocolate cream.""…; add_list_item(sec_menu01){""listKey"":""items"",""value"":{""description"":""Zesty lemon tart with buttery crust and smooth …",true,1773,U4,2026-12-24 week 8 re-check of E8 and U4 with a fresh token budget

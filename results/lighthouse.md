@@ -1,3 +1,22 @@
+# Lighthouse: live production site (Prompt 8.1)
+
+https://bolsite.vercel.app/ (landing page), Lighthouse 13.9.1, headless Chrome, 2026-12-24.
+
+| Run | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+|-----|-------------|---------------|----------------|-----|-----|-----|-----|
+| Mobile #1 | 78 | 100 | 100 | 100 | 0.9 s | 1,000 ms | 0 |
+| Mobile #2 | 81 | 100 | 100 | 100 | 1.0 s | 790 ms | 0 |
+| Mobile #3 | 79 | 100 | 100 | 100 | 0.9 s | 880 ms | 0 |
+| Desktop preset | 100 | 100 | 100 | 100 | 0.3 s | 60 ms | 0 |
+
+Mobile performance is lower than the 91-93 of 2026-12-20 below. Content appears quickly (LCP about 1 s); the points are lost on
+blocking time. The runs are not directly comparable: Lighthouse 13 instead of 12, the deployed site instead of a local
+build, and Lighthouse rated this computer slow (benchmark index 820-1050), which inflates blocking time. Whether the
+page itself also got heavier was not measured.
+
+Reproduce: `npx lighthouse https://bolsite.vercel.app/ --only-categories=performance,accessibility,best-practices,seo`
+(add `--preset=desktop` for desktop).
+
 # Lighthouse: landing page (Prompt 5.2)
 
 Production build (`npm run build && npx next start`), Lighthouse 12, headless Chrome, 2026-12-20.

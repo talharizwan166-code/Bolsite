@@ -74,6 +74,8 @@ test("Urdu site: right-to-left, Urdu fonts, mirrored alignment, Urdu labels; swi
 test("the editor UI switches to Urdu (RTL, translated labels) and back", async ({ page }) => {
   await page.goto("/editor");
   await page.waitForLoadState("networkidle");
+  // Wait until a project is open: before that a click can be lost (page not interactive yet, top bar still shifting).
+  await expect(page.getByTestId("editor-body")).toHaveAttribute("aria-busy", "false");
   await page.getByRole("button", { name: "Switch the editor to Urdu" }).click();
   const shell = page.locator('div[dir="rtl"][lang="ur"]').first();
   await expect(shell).toBeVisible();

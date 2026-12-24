@@ -123,3 +123,28 @@ test("clarification options are clickable chips; focus and history go with the n
   expect(bodies[2].history.map((h) => h.command)).toEqual(["make the logo bigger", "change the colour"]);
   expect(bodies[2].history[1].result).toContain("Which colour should change?");
 });
+
+test("type a command → the preview changes → undo → it is back as it was", async ({ page }) => {
+  await page.route("**/api/agent", (route) =>
+    route.fulfill({
+      json: {
+        operations: [{ op: "update_section_props", args: { sectionId: "sec_hero01", props: { heading: "Fresh Bakes" } } }],
+        message: "Updated hero heading",
+      },
+    }),
+  );
+  await page.goto("/editor");
+  await page.waitForLoadState("networkidle");
+  const h1 = page.getByRole("main", { name: "Site preview" }).getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("Baked fresh every morning, with love");
+
+  const box = page.getByRole("textbox", { name: "Command" });
+  await box.fill("change the heading to Fresh Bakes");
+  await box.press("Enter");
+  await expect(h1).toHaveText("Fresh Bakes");
+
+  const undo = page.getByRole("button", { name: "Undo" });
+  await undo.click();
+  await expect(h1).toHaveText("Baked fresh every morning, with love");
+  await expect(undo).toBeDisabled();
+});

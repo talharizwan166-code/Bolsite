@@ -10,9 +10,9 @@ Format (parsed by `lib/eval/commands.ts`):
 - **expected**: op patterns separated by `;` (all must appear, any order, extra ops allowed). `||` separates whole alternatives.
   `op(sectionId){key=value}*N` (`*N` = at least N matching operations). Values: `*` any, `~text` contains, `hue:blue`, `dark`/`light`, `darker`/`lighter` (than the starting theme), `urdu` (written in Urdu script), `null` (field removed), `key#=4` array length; anything else is an exact match.
 
-Run live (calls Groq, about 40 s per command because of the free-tier limits):
-`npm run dev` in one terminal, then `npm run eval:commands` (set `EVAL_URL` if the server is not on http://localhost:3000). Filter with `EVAL_IDS=E1,E2` or `EVAL_LANG=roman`.
-Results are written to `results/commands.md`.
+Run live (calls Groq, 20 s apart; a full run uses most of the free tier's daily tokens):
+`npm run dev` in one terminal, then `npm run eval:agent` (set `EVAL_URL` if the server is not on http://localhost:3000). Filter with `EVAL_IDS=E1,E2` or `EVAL_LANG=roman`.
+Results are added to `results/eval.csv` and summarised in `results/eval-summary.md` (`npm run eval:report` rebuilds the summary without calling Groq).
 
 ## Week 4: English and Roman Urdu (15)
 

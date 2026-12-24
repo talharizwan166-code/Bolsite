@@ -10,7 +10,9 @@
     "test": "vitest run",
     "validate": "vitest run tests/schema.test.ts",
     "e2e": "playwright test",
-    "eval:commands": "vitest run --config vitest.live.config.mts",
+    "test:coverage": "vitest run --coverage",
+    "eval:agent": "vitest run --config vitest.live.config.mts",
+    "eval:report": "vitest run --config vitest.live.config.mts",
     "check:secrets": "node scripts/scan-bundle-secrets.mjs",
     "check:rls": "node scripts/security-rls.live.mjs"
   },
@@ -44,6 +46,7 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",

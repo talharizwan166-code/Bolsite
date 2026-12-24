@@ -3,7 +3,7 @@ import type { AgentAction } from "@/lib/tools";
 import type { SiteSchema } from "@/types/site";
 
 /**
- * Test-command format used by tests/commands.md and the live eval (scripts/eval-commands.live.ts).
+ * Test-command format used by tests/commands.md and the live eval (scripts/eval-agent.ts).
  *
  * Each table row: | id | lang | command | context | expected |
  *   context:  `last=<sectionId>` (focus) and/or `site=urdu` (site language), comma separated, or empty
