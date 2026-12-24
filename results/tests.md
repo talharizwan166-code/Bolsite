@@ -8,7 +8,7 @@ Measured on 24 December 2026.
 | End-to-end (Playwright, real Chrome) | `npm run e2e` | 54 passed, 15 files, about 3 min |
 | Coverage | `npm run test:coverage` | see below; fails under 90% lines or statements |
 | Row Level Security, two real users | `npm run check:rls` | 33/33 on 22 December (not re-run) |
-| No secrets in the browser bundle | `npm run build && npm run check:secrets` | passed on 22 December (not re-run) |
+| No secrets in the browser bundle | `npm run build && npm run check:secrets` | passed, 154 files scanned |
 
 AI calls are mocked in both suites, so they cost nothing and do not depend on Groq. Live accuracy is in [eval-summary.md](eval-summary.md).
 
